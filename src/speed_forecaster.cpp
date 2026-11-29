@@ -82,24 +82,9 @@ ForecastSnapshot SpeedForecaster::predictAt(const baseline::TrafficSeries& serie
         SensorForecast f;
         f.sensorId = sensors_[s];
 
-        // ---- the window: rows originRow-lags+1 .. originRow, and nothing later
-        if (originRow + 1 < lags) {
-            f.reason = dp::fmt("fewer than %zu readings of history", lags);
-        } else {
-            const size_t first = originRow + 1 - lags;
-            bool regular = true;
-            for (size_t i = first + 1; i <= originRow; ++i)
-                if (series.times[i] - series.times[i - 1] != dp::STEP_SECONDS) { regular = false; break; }
-            if (!regular) {
-                f.reason = dp::fmt("the last %zu readings are not exactly 5 minutes apart", lags);
-            } else {
-                std::vector<double> x;                                   // x[k] = speed(t - k)
-                for (size_t k = 0; k < lags; ++k) {
-                    const double v = series.speeds[s][originRow - k];
-                    if (!std::isfinite(v) || v <= 0) { f.reason = "a reading in the last " + std::to_string(lags) + " is missing (" + dp::formatTimestamp(series.times[originRow - k]) + ")"; break; }
-                    x.push_back(v);
-                }
-                if (f.reason.empty()) {
+        std::vector<double> x;
+        f.reason = baseline::extractWindow(series, s, originRow, lags, x);
+        if (f.reason.empty()) {
                     const double p = models_[s].predict(x);
                     if (!std::isfinite(p) || p <= 0 || p < minSpeedMph)
                         throw std::runtime_error("sensor " + f.sensorId + ": rejected predicted speed " + dp::fmt("%.6g", p) +
@@ -107,8 +92,6 @@ ForecastSnapshot SpeedForecaster::predictAt(const baseline::TrafficSeries& serie
                                                  (minSpeedMph > 0 && std::isfinite(p) && p > 0 ? dp::fmt(" (below the %.6g mph floor)", minSpeedMph) : std::string(" (must be finite and positive)")));
                     f.available = true;
                     f.speedMph = p;
-                }
-            }
         }
         snapshot.sensors.push_back(f);
     }

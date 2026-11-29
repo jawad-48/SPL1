@@ -68,7 +68,7 @@ static void testReuseOfTheBaseline(const baseline::TrafficSeries& series, const 
         }
     }
     expect("reuse: forecasts equal the baseline's held-out predictions bit for bit (validation and test, 600+ forecasts)", identical && compared > 600);
-    expect("reuse: exactly the 2 earliest held-out samples per sensor (12 in all) are refused as origins, and they are refused", refused == 12 && refusedAreRefused);
+    expect("reuse: early origins excluded from baseline evaluation", refused == 0 && refusedAreRefused && base.sensors[0].excludedEarlyOrigins == 2);
 
     // the window order: x[0] is the NEWEST reading
     const routing::ForecastSnapshot snap = f.predictAt(series, ORIGIN);
@@ -134,7 +134,7 @@ static void testNoLeakage(const baseline::TrafficSeries& series, const baseline:
 
     baseline::TrafficSeries cut = series;                                                   // the series simply ends at the origin
     cut.times.resize(ORIGIN + 1);
-    for (size_t s = 0; s < 6; ++s) cut.speeds[s].resize(ORIGIN + 1);
+    for (size_t s = 0; s < 6; ++s) { cut.speeds[s].resize(ORIGIN + 1); cut.status[s].resize(ORIGIN + 1); }
     expect("leakage/prediction: a series that ends at the origin row gives the identical forecast", sameForecast(expected, f.predictAt(cut, ORIGIN)));
 
     baseline::TrafficSeries doubled = series;

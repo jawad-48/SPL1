@@ -61,7 +61,7 @@ struct SensorResult {
     std::string sensorId;
     size_t candidates = 0, usable = 0, droppedMissing = 0, droppedIrregular = 0;
     size_t trainSamples = 0, validationSamples = 0, testSamples = 0;
-    size_t excludedTargets = 0;
+    size_t excludedTargets = 0, excludedEarlyOrigins = 0;
     GdResult gd;
     bool olsAvailable = false;
     double trainRmseGd = 0, trainRmseOls = 0;

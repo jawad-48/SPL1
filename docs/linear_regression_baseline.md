@@ -115,3 +115,7 @@ What these numbers do and do not show:
 * `data/sensor_distances.csv`: 30 verified directed road distances in meters between the six sensors. It is a table of shortest road distances between sensor pairs, **not** a list of adjacent road segments (see `data/README.md`, section 4).
 * A predicted speed per sensor for a chosen forecast time. The baseline currently only reports predictions for its held-out rows (`BaselineResult` in `src/baseline_pipeline.h`); a function that predicts for any requested row will have to be added at that milestone.
 * A decision on which speed to use for an edge between two sensors (for example the destination sensor's, or the mean of the two), to turn distance into a travel time. That choice is not made here.
+
+## Operational evaluation boundary (Task 06)
+
+Held-out targets are scored only when their origin is at or after trainEnd - 1. The fixed baseline is not retrained at the validation/test boundary. Measured targets only; earlier origins are counted separately.

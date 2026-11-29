@@ -1,41 +1,72 @@
 #include "features.h"
 
+using namespace std;
+
 namespace baseline {
 
+static void validateSensor(const TrafficSeries& series, size_t sensor) {
+    if (sensor >= series.sensors.size() || series.speeds.size() != series.sensors.size())
+        throw invalid_argument("sensor index or dimensions invalid");
+    if (series.speeds[sensor].size() != series.rows())
+        throw invalid_argument("speed count differs from timestamp count");
+    if (!series.status.empty() && (series.status.size() != series.sensors.size() ||
+        series.status[sensor].size() != series.rows()))
+        throw invalid_argument("provenance dimensions invalid");
+}
+
+static bool regularGrid(const TrafficSeries& series, size_t first, size_t last) {
+    for (size_t i = first + 1; i <= last; ++i)
+        if (series.times[i] - series.times[i - 1] != dp::STEP_SECONDS) return false;
+    return true;
+}
+
+static bool validSpeed(double v) { return isfinite(v) && v > 0; }
+
+string extractWindow(const TrafficSeries& series, size_t sensor, size_t origin,
+                     size_t lags, vector<double>& x) {
+    validateSensor(series, sensor);
+    if (lags == 0 || origin >= series.rows()) throw invalid_argument("invalid window");
+    x.clear();
+    if (origin + 1 < lags) return "fewer than " + to_string(lags) + " readings of history";
+    if (!regularGrid(series, origin + 1 - lags, origin))
+        return "the last " + to_string(lags) + " readings are not exactly 5 minutes apart";
+    x.reserve(lags);
+    for (size_t k = 0; k < lags; ++k) {
+        double v = series.speeds[sensor][origin - k];
+        if (!validSpeed(v)) {
+            x.clear();
+            return "a reading in the last " + to_string(lags) + " is missing (" +
+                   dp::formatTimestamp(series.times[origin - k]) + ")";
+        }
+        x.push_back(v);
+    }
+    return "";
+}
+
 SampleSet buildSamples(const TrafficSeries& series, size_t sensorIndex, const FeatureConfig& config) {
-    if (config.lags < 1) throw std::invalid_argument("lags must be at least 1");
-    if (config.horizonSteps < 1) throw std::invalid_argument("horizon must be at least 1 step");
-    if (sensorIndex >= series.sensors.size()) throw std::invalid_argument("sensor index out of range");
-
-    const size_t lags = static_cast<size_t>(config.lags);
-    const size_t horizon = static_cast<size_t>(config.horizonSteps);
-    const size_t n = series.rows();
-    const std::vector<double>& speed = series.speeds[sensorIndex];
-
+    if (config.lags < 1 || config.horizonSteps < 1) throw invalid_argument("lags and horizon must be positive");
+    validateSensor(series, sensorIndex);
+    size_t lags = config.lags, horizon = config.horizonSteps, n = series.rows();
     SampleSet out;
-    // The first origin needs `lags-1` earlier rows; the last origin needs `horizon` later rows (for the target only).
-    for (size_t t = lags - 1; t + horizon < n; ++t) {
+    if (lags > n || horizon > n - lags) return out;
+    out.samples.reserve(n - lags - horizon + 1);
+    for (size_t t = lags - 1; t < n - horizon; ++t) {
         ++out.candidates;
-        const size_t first = t + 1 - lags;
-
-        bool regular = true;                                   // rows first..t+horizon exactly 5 minutes apart?
-        for (size_t i = first + 1; i <= t + horizon; ++i)
-            if (series.times[i] - series.times[i - 1] != dp::STEP_SECONDS) { regular = false; break; }
-        if (!regular) { ++out.droppedIrregular; continue; }
-
+        size_t target = t + horizon;
+        if (!regularGrid(series, t + 1 - lags, target)) {
+            ++out.droppedIrregular;
+            continue;
+        }
         Sample sample;
         sample.originRow = t;
-        sample.targetRow = t + horizon;
-        sample.y = speed[t + horizon];
-        bool complete = !std::isnan(sample.y);
-        for (size_t k = 0; k < lags && complete; ++k) {
-            const double v = speed[t - k];                     // k = 0 is row t itself, never a later row
-            if (std::isnan(v)) complete = false;
-            else sample.x.push_back(v);
+        sample.targetRow = target;
+        sample.y = series.speeds[sensorIndex][target];
+        if (!validSpeed(sample.y) || !extractWindow(series, sensorIndex, t, lags, sample.x).empty()) {
+            ++out.droppedMissing;
+            continue;
         }
-        if (!complete) { ++out.droppedMissing; continue; }
         sample.lastObserved = sample.x[0];
-        out.samples.push_back(sample);
+        out.samples.push_back(move(sample));
     }
     return out;
 }

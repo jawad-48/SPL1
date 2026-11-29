@@ -17,6 +17,11 @@ jobs:
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
       - name: Build applications and tests
         run: cmake --build build --parallel 2
+      - name: Generate revised reports
+        run: |
+          ./build/linear_baseline --report docs/baseline_report_15min.txt
+          ./build/linear_baseline --horizon-steps 6 --report docs/baseline_report_30min.txt
+          cat docs/baseline_report_15min.txt docs/baseline_report_30min.txt
       - name: Run regression tests
         run: ctest --test-dir build --output-on-failure
       - name: Build offline tools

@@ -173,14 +173,14 @@ int main() {
         bool ordered = true, inRange = true, counts = true;
         for (const SensorResult& r : a.sensors) {
             for (size_t i = 0; i < r.validation.targetRows.size(); ++i) {
-                inRange = inRange && r.validation.targetRows[i] >= a.split.trainEnd && r.validation.targetRows[i] < a.split.validationEnd;
+                inRange = inRange && r.validation.targetRows[i] >= a.split.trainEnd + 2 && r.validation.targetRows[i] < a.split.validationEnd;
                 ordered = ordered && (i == 0 || r.validation.targetRows[i] > r.validation.targetRows[i - 1]);
             }
             for (size_t i = 0; i < r.test.targetRows.size(); ++i) {
                 inRange = inRange && r.test.targetRows[i] >= a.split.validationEnd && r.test.targetRows[i] < a.split.rows;
                 ordered = ordered && (i == 0 || r.test.targetRows[i] > r.test.targetRows[i - 1]);
             }
-            counts = counts && r.trainSamples + r.validationSamples + r.testSamples == r.usable &&
+            counts = counts && r.trainSamples + r.validationSamples + r.testSamples + r.excludedEarlyOrigins + r.excludedTargets == r.usable &&
                      r.usable + r.droppedMissing + r.droppedIrregular == r.candidates && r.trainSamples > 0 && r.validationSamples > 0 && r.testSamples > 0;
         }
         tu::expect("pipeline/split: validation targets lie in the validation period and test targets in the test period, oldest first", inRange && ordered);

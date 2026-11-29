@@ -50,8 +50,8 @@ int main() {
         tu::expect("data: 576 rows, split at rows 403 and 489", result.series.rows() == 576 && result.split.trainEnd == 403 && result.split.validationEnd == 489);
         bool counts = true;
         for (const SensorResult& s : result.sensors)
-            counts = counts && s.candidates == 568 && s.usable == 568 && s.trainSamples == 395 && s.validationSamples == 86 && s.testSamples == 87 && s.droppedMissing == 0 && s.droppedIrregular == 0;
-        tu::expect("data: every sensor has 568 usable samples = 395 train + 86 validation + 87 test", counts);
+            counts = counts && s.candidates == 568 && s.usable == 568 && s.trainSamples == 395 && s.validationSamples == 84 && s.excludedEarlyOrigins == 2 && s.testSamples == 87 && s.droppedMissing == 0 && s.droppedIrregular == 0;
+        tu::expect("data: every sensor has 568 usable samples = 395 train + 84 validation + 87 test + 2 early origins", counts);
         bool converged = true;
         for (const SensorResult& s : result.sensors) converged = converged && s.gd.converged && s.olsAvailable && (s.trainRmseGd - s.trainRmseOls) / s.trainRmseOls < 1e-6;
         tu::expect("training: gradient descent converged for every sensor and matches the exact least-squares fit (relative gap < 1e-6)", converged);
@@ -115,7 +115,7 @@ int main() {
         thirty.features.horizonSteps = 6;
         BaselineResult r30 = runBaseline(thirty);
         bool horizonOk = !r30.sensors[0].test.targetRows.empty();
-        for (const SensorResult& s : r30.sensors) horizonOk = horizonOk && s.trainSamples == 392 && s.testSamples == 87;
+        for (const SensorResult& s : r30.sensors) horizonOk = horizonOk && s.trainSamples == 392 && s.validationSamples == 81 && s.excludedEarlyOrigins == 5 && s.testSamples == 87;
         tu::expect("settings: a 30-minute horizon (6 steps) gives 392 training and 87 test samples per sensor (3 fewer training samples than at 15 minutes)", horizonOk);
         BaselineConfig missing;
         missing.dataPath = "data/does_not_exist.csv";

@@ -46,6 +46,14 @@ static TrafficSeries ramp(int n) { return parseTrafficSeries(rampLines(n), "ramp
 
 int main() {
     {
+        auto s = ramp(8);
+        std::vector<double> x;
+        tu::expect("latest row supports inference without future target",
+                   extractWindow(s, 0, 7, 6, x).empty() && x.front() == 107 && x.back() == 102);
+        s.speeds[0][7] = std::numeric_limits<double>::infinity();
+        tu::expect("infinite input rejected", !extractWindow(s, 0, 7, 6, x).empty());
+    }
+    {
         auto s = loadTrafficSeries("data/traffic_data.csv");
         size_t measured = 0, imputed = 0;
         for (const auto& column : s.status)

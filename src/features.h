@@ -24,6 +24,10 @@ struct FeatureConfig {
     int horizonSteps = 3;      // how far ahead the target lies (3 steps = 15 minutes)
 };
 
+// Returns an empty reason on success; needs no future target.
+std::string extractWindow(const TrafficSeries& series, size_t sensor, size_t origin,
+                          size_t lags, std::vector<double>& x);
+
 struct Sample {
     size_t originRow;          // row t at which the forecast is made
     size_t targetRow;          // row t + horizon, whose speed is the target
