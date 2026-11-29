@@ -14,6 +14,12 @@ Unit        : mph (METR-LA convention); MAE and RMSE, lower is better
 NOTES AND WARNINGS
   * The data spans only 2.00 days (< 7) and the test part is a single stretch of 7.25 hours, so these numbers
     check that the pipeline works; they are NOT a reliable estimate of forecasting accuracy.
+  * sensor 716328: 2 held-out origins precede the training cutoff.
+  * sensor 716331: 2 held-out origins precede the training cutoff.
+  * sensor 716337: 2 held-out origins precede the training cutoff.
+  * sensor 717446: 2 held-out origins precede the training cutoff.
+  * sensor 717456: 2 held-out origins precede the training cutoff.
+  * sensor 773062: 2 held-out origins precede the training cutoff.
   * Principal held-out scores use measured targets only; imputed and unknown targets are excluded. Training and input windows retain usable filled values.
 
 SPLIT (chronological; a sample belongs to the part containing its TARGET row)
@@ -24,12 +30,12 @@ SPLIT (chronological; a sample belongs to the part containing its TARGET row)
 
 SAMPLES PER SENSOR
   sensor   candidates  usable  dropped(missing)  dropped(grid)  train  validation  test
-  716328          568     568                 0              0    395          86    87
-  716331          568     568                 0              0    395          86    87
-  716337          568     568                 0              0    395          86    87
-  717446          568     568                 0              0    395          86    87
-  717456          568     568                 0              0    395          86    87
-  773062          568     568                 0              0    395          86    87
+  716328          568     568                 0              0    395          84    87
+  716331          568     568                 0              0    395          84    87
+  716337          568     568                 0              0    395          84    87
+  717446          568     568                 0              0    395          84    87
+  717456          568     568                 0              0    395          84    87
+  773062          568     568                 0              0    395          84    87
 
 TRAINING CHECK (training RMSE in mph: gradient descent vs the exact least-squares solution)
   sensor   epochs  converged  gradient-descent    exact
@@ -53,13 +59,13 @@ COEFFICIENTS (mph; prediction = intercept + sum of coefficient * speed(t - k))
 RESULTS ON VALIDATION DATA (held-out; mph)
                   Linear Regression   |    Persistence      | RMSE change
   sensor       n       MAE      RMSE   |     MAE      RMSE   | vs persist.
-  716328      86 |  4.0057   6.0603 |  3.7934   5.7152 |   +6.0%
-  716331      86 |  4.3667   5.8824 |  4.7308   6.5444 |  -10.1%
-  716337      86 |  2.2166   3.4593 |  2.4593   3.7840 |   -8.6%
-  717446      86 |  5.2744   6.8469 |  6.0967   7.6422 |  -10.4%
-  717456      86 |  2.4929   5.5987 |  2.6350   5.9450 |   -5.8%
-  773062      86 |  3.4457   6.2425 |  3.8052   6.5004 |   -4.0%
-  ALL        516 |  3.6337   5.7806 |  3.9201   6.1348 |   -5.8%
+  716328      84 |  4.0588   6.1219 |  3.8408   5.7751 |   +6.0%
+  716331      84 |  4.4354   5.9476 |  4.7892   6.6124 |  -10.1%
+  716337      84 |  2.2035   3.4697 |  2.4527   3.8047 |   -8.8%
+  717446      84 |  5.3554   6.9193 |  6.1630   7.7131 |  -10.3%
+  717456      84 |  2.5343   5.6636 |  2.6593   6.0101 |   -5.8%
+  773062      84 |  3.4676   6.3043 |  3.8679   6.5732 |   -4.1%
+  ALL        504 |  3.6758   5.8393 |  3.9622   6.1964 |   -5.8%
 
 RESULTS ON TEST DATA (held-out; mph)
                   Linear Regression   |    Persistence      | RMSE change
