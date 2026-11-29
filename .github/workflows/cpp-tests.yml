@@ -21,5 +21,13 @@ jobs:
         run: ctest --test-dir build --output-on-failure
       - name: Build offline tools
         run: cmake --build build --target data_tools --parallel 2
+      - name: Verify regenerated sample provenance and reports
+        run: |
+          ./build/prepare_data --source csv
+          git diff --exit-code -- data/
+          ./build/linear_baseline --report build/report15.txt
+          ./build/linear_baseline --horizon-steps 6 --report build/report30.txt
+          diff -u docs/baseline_report_15min.txt build/report15.txt
+          diff -u docs/baseline_report_30min.txt build/report30.txt
       - name: Sample routing demonstration
         run: ./build/routing --from r2 --to r3 --row 489 --traffic data/traffic_data.csv --distances data/sensor_distances.csv

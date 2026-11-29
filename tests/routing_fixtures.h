@@ -54,6 +54,7 @@ inline baseline::TrafficSeries syntheticSeries(size_t rows = 400) {
             s.speeds[i].push_back(55.0 + 9.0 * std::sin(x / 18.0 + phase) + 3.0 * std::sin(x / 5.0 + 2.0 * phase) + noise);
         }
     }
+    s.status.assign(s.sensors.size(), std::vector<dp::ObservationStatus>(rows, dp::ObservationStatus::Measured));
     return s;
 }
 

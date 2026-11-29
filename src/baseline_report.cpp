@@ -52,6 +52,7 @@ std::string formatReport(const BaselineResult& r) {
                                    "    check that the pipeline works; they are NOT a reliable estimate of forecasting accuracy.",
                                    days, static_cast<double>(r.split.rows - r.split.validationEnd) * 5.0 / 60.0));
     for (const SensorResult& sr : r.sensors) {
+        if (sr.excludedTargets > 0) warnings.push_back(dp::fmt("sensor %s: %zu held-out targets excluded for non-measured provenance.", sr.sensorId.c_str(), sr.excludedTargets));
         if (!sr.gd.converged) warnings.push_back("sensor " + sr.sensorId + ": gradient descent stopped at the epoch limit before converging.");
         if (sr.validationSamples == 0 || sr.testSamples == 0) warnings.push_back("sensor " + sr.sensorId + ": a held-out part has no usable samples.");
         if (sr.droppedMissing > 0 || sr.droppedIrregular > 0)

@@ -40,7 +40,7 @@ int main(int argc, char** argv) {
     try {
         if (info) { describeH5(); return 0; }
         dp::buildOutputs(source, "data/", false);
-        std::cout << "\nWrote data/traffic_data.csv, data/sensor_distances.csv, data/sensor_locations.csv, data/data_quality_report.txt\n";
+        std::cout << "\nWrote data/traffic_data.csv, data/traffic_data.csv.status.csv, data/sensor_distances.csv, data/sensor_locations.csv, data/data_quality_report.txt\n";
     } catch (const std::exception& e) {
         std::cerr << "ERROR: " << e.what() << "\n";
         return 1;

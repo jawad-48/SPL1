@@ -21,6 +21,11 @@ static baseline::TrafficSeries firstRows(const baseline::TrafficSeries& series, 
     cut.speeds.resize(series.speeds.size());
     for (size_t s = 0; s < series.speeds.size(); ++s)
         cut.speeds[s].assign(series.speeds[s].begin(), series.speeds[s].begin() + static_cast<std::ptrdiff_t>(rows));
+    if (!series.status.empty()) {
+        cut.status.resize(series.status.size());
+        for (size_t s = 0; s < series.status.size(); ++s)
+            cut.status[s].assign(series.status[s].begin(), series.status[s].begin() + static_cast<std::ptrdiff_t>(rows));
+    }
     return cut;
 }
 
