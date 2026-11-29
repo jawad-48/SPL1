@@ -1,0 +1,66 @@
+# SPL-1 technical audit and development roadmap
+
+AI-assisted static review, 2026-11-30. Reviewed base commit 17009b683b655569867b3d7d1568c73e2cdc7642. No production code changes or test execution in this audit.
+
+## Findings
+- Preserve Graph::shortestPath, route planning from ForecastSnapshot, metrics, sensor ID mapping, and chronological training-only scaling.
+- Add repeatable build/test commands before refactoring. README test count is stale relative to midterm claims.
+- Separate shared runtime CSV/time utilities from offline data preparation. Keep the specialized HDF5 reader isolated; CSV is sufficient for normal application input.
+- Preserve measured versus forward-filled provenance; evaluate against measured targets, with identical evaluation samples for all models.
+- Align evaluation origins with the training cutoff. Existing target-based split prevents held-out target leakage but earliest validation origins precede the final training observation.
+- Validate training options and finite inputs; make OLS diagnostic optional, retain regression correctness tests.
+- Separate window-based inference from historical row indices. Keep newest-first feature order and six five-minute samples; forecast three steps ahead.
+- Isolate unavailable/invalid sensor forecasts in streaming mode rather than terminating the entire update.
+- Separate CLI presentation from application orchestration. Train once per session, not per incoming reading.
+- Routing uses pairwise shortest-road distances, upstream sensor speed and a single forecast snapshot; it is not verified street navigation.
+- Full dataset is local, not committed. Existing 15-minute sample report: LR MAE 4.8605, RMSE 6.9282; persistence MAE 5.1416, RMSE 7.5402 mph. Not final accuracy.
+
+## Proposed architecture
+Historical replay / simulated timestamped feed / manual input -> validated rolling six-reading windows -> trained persistence/LR/MLP -> ForecastSnapshot -> congestion labels and travel-time graph -> Dijkstra -> CLI/GUI.
+Use one coherent timestamp per sensor batch; reject duplicate/reversed timestamps, handle gaps and warm-up, allow accelerated simulation with a held-out historical seed. Never label simulated readings as measured live traffic. Manual zero speed requires explicit semantics distinct from METR-LA missing-value encoding. Keep model training independent of inference.
+
+## Task roadmap
+Each task is a proposed meaningful change, not a commitment to an artificial commit count. Preserve regression tests, report actual execution status, and commit only real changes. Dependencies are sequential unless otherwise stated.
+
+| # | Objective / likely files | Completion check / proposed commit subject |
+|---|---|---|
+| 01 | Static audit and roadmap (this document) | Findings and limits recorded / Document technical audit and roadmap |
+| 02 | Unified build and test commands (Makefile or simple scripts, README) | Build both applications and run existing suites / Add reproducible build and test workflow |
+| 03 | Shared CSV/time helpers and sensor configuration (tools/data_common.h, src/traffic_data.*) | Existing loader and tools tests preserved / Separate shared data utilities |
+| 04 | Streamline loader and cleaning (traffic_data.*, data_pipeline.h) | Mapping, malformed rows, gaps preserved / Simplify traffic parsing and cleaning |
+| 05 | Measured/imputed provenance (data pipeline, traffic_data.*, features.*) | Imputed targets excluded from principal scoring / Preserve observation provenance |
+| 06 | Feature and split rules (features.*, baseline_pipeline.*) | Newest-first and cutoff tests / Align chronological evaluation windows |
+| 07 | LR safeguards and optional OLS (linear_regression.*) | Toy fit, finite inputs, unchanged valid predictions / Simplify linear regression training |
+| 08 | Baseline reporting and copies (baseline_pipeline.*, baseline_report.*, metrics.*) | Pooled metrics and sample regression checks / Streamline baseline evaluation |
+| 09 | Full-data preparation and evaluation support (tools, docs) | 34272 rows expected; no large raw file committed / Document full dataset evaluation workflow |
+| 10 | Full-data baseline report (docs) | Actual local run results only / Record full dataset baseline results |
+| 11 | Shared numeric helpers and standardization (src) | Small hand calculations / Extract reusable model utilities |
+| 12 | MLP model structure and initialization (new neural_network.*) | Deterministic seed and valid dimensions / Add neural network parameters |
+| 13 | ReLU and forward pass (neural_network.*) | Hand-calculated output / Implement neural forward propagation |
+| 14 | MSE and backpropagation (neural_network.*) | Numerical gradients / Implement neural gradients |
+| 15 | Parameter updates and training loop (neural_network.*) | Loss decreases on toy data / Add neural training loop |
+| 16 | NN validation and checkpoint selection (neural_network.*) | Validation only for tuning / Add validation-based model selection |
+| 17 | NN correctness tests (tests) | XOR and gradient tests / Test neural network mathematics |
+| 18 | Six-sensor NN training (forecasting pipeline) | Same splits and feature order / Train sensor neural models |
+| 19 | Fair model evaluation (baseline reports) | Identical measured target set / Compare forecasting models |
+| 20 | Model inference interface (speed_forecaster.*) | Window inference matches historical prediction / Separate training and inference |
+| 21 | Rolling traffic window (new traffic_window.*) | Warmup, ordering, gaps, eviction / Add rolling traffic windows |
+| 22 | Simulated timestamped feed (new traffic_feed.*) | Deterministic replay, accelerated clock / Add simulated traffic stream |
+| 23 | Manual readings (traffic feed and input) | Reject malformed values, atomic sensor batches / Add manual traffic input |
+| 24 | Continuous prediction session (new session module) | Train once, handle unavailable sensors / Add continuous forecast updates |
+| 25 | Dynamic graph and routes (route_planner.*, travel_time_graph.*) | Route changes after speed changes / Update routes on new readings |
+| 26 | Congestion labels (new congestion.*) | Threshold boundary tests / Add congestion classification |
+| 27 | Model and input mode selection (session, CLI) | All supported modes share inference / Add forecast and feed selection |
+| 28 | Simplify CLI orchestration (routing_cli.*) | Existing CLI contracts and manual demo / Separate terminal presentation |
+| 29 | Integration tests (tests) | End-to-end stream, missing and invalid data / Test simulated routing pipeline |
+| 30 | GUI foundation (subject to supervisor approval) | Build and select mode / Add interface foundation |
+| 31 | Sensor visualization and selection (GUI) | Six sensors, valid endpoints / Visualize sensor network |
+| 32 | Traffic and route display (GUI) | Show timestamp, speed, label, route, ETA / Display dynamic traffic forecasts |
+| 33 | GUI live/manual integration | Manual entry and accelerated feed demo / Integrate simulated live interface |
+| 34 | Final regression and performance review | Actual test results, no unsupported claims / Finalize validation and cleanup |
+| 35 | Final documentation and release | Accurate build instructions, results, limitations and assistance disclosure as required / Update final project documentation |
+
+## Audit scope and limitations
+Repository tree and branch listing inspected. Production source files and headers retrieved (empty main.cpp identified in tree); all 11 test executables and 2 test headers retrieved and coverage inspected; all eight offline tool files retrieved and key functions inspected. README, data README, data quality report, baseline reports, baseline/routing documentation and gitignore inspected. Large raw CSVs, binary PDFs/PPTX/archives/bundle in repository were not independently opened; supplied project documents informed requirements. No compiler execution or benchmarking performed. Some files were inspected through selected sections rather than line-by-line; findings are preliminary until reproducible tests and deeper targeted reviews. No confirmed critical bug asserted.
+
+Next: Task 02, establish repeatable build and test baseline before any behavior-changing refactoring. Full-data evaluation requires the local dataset. GUI technology requires approval.
