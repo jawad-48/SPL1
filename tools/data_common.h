@@ -106,9 +106,9 @@ inline DistanceData readDistances(const std::string& path, const std::set<std::s
 }
 
 // ------------------------------------------------------------------ missing-value policy
-// In METR-LA a speed of 0 means "no measurement". NaN (from empty/non-numeric text) and negative
+// In METR-LA a speed of 0 means "no measurement". Non-finite (including NaN) and negative
 // values are treated the same way.
-inline bool isMissing(double v) { return std::isnan(v) || v <= 0; }
+inline bool isMissing(double v) { return !std::isfinite(v) || v <= 0; }
 
 struct CleanResult {
     std::vector<double> values;                  // NaN = left empty
@@ -120,7 +120,9 @@ struct CleanResult {
 // a missing value is replaced by the last real reading as long as that reading is at most
 // MAX_FILL_STEPS old. We never look ahead to see how long the gap will turn out to be.
 inline CleanResult cleanColumn(const std::vector<long long>& times, const std::vector<double>& column) {
+    if (times.size() != column.size()) throw std::invalid_argument("timestamp and speed counts differ");
     CleanResult r;
+    r.values.reserve(column.size());
     double lastValid = NAN_VALUE;
     bool haveLast = false;
     int run = 0;
@@ -161,7 +163,7 @@ inline int longestIdenticalRun(const std::vector<double>& column) {
 // Speeds are written with exactly 4 decimals, rounded half-up on the value itself, so the text
 // does not depend on the C library's printf rounding. Empty text means "missing".
 inline std::string formatSpeed(double v) {
-    if (std::isnan(v)) return "";
+    if (!std::isfinite(v)) return "";
     long long q = std::llround(v * 10000.0);
     return fmt("%lld.%04lld", q / 10000, q % 10000);
 }

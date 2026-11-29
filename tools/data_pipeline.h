@@ -171,7 +171,7 @@ inline std::string buildOutputs(const std::string& source, const std::string& pr
         for (double v : raw) {
             if (isMissing(v)) ++missing;
             else { ++goodCount; sum += v; lo = std::min(lo, v); hi = std::max(hi, v); }
-            if (!std::isnan(v) && v > IMPLAUSIBLE_MPH) ++implausible;
+            if (std::isfinite(v) && v > IMPLAUSIBLE_MPH) ++implausible;
         }
         for (double v : c.values) left += std::isnan(v);
         if (goodCount == 0) throw std::runtime_error("sensor " + s + " has no valid readings at all");

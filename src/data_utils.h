@@ -114,10 +114,26 @@ inline void civilFromDays(long long z, int& y, int& m, int& d) {
 }
 
 inline bool parseTimestamp(const std::string& text, long long& seconds) {
-    int y, mo, d, h, mi, s;
-    char tail;
-    if (std::sscanf(text.c_str(), "%d-%d-%d %d:%d:%d%c", &y, &mo, &d, &h, &mi, &s, &tail) != 6) return false;
-    if (mo < 1 || mo > 12 || d < 1 || d > 31 || h < 0 || h > 23 || mi < 0 || mi > 59 || s < 0 || s > 60) return false;
+    // Fixed-width civil timestamps, independent of the machine timezone.
+    if (text.size() != 19) return false;
+    for (size_t i = 0; i < text.size(); ++i) {
+        char expected = i == 4 || i == 7 ? '-' :
+                        i == 10 ? ' ' : i == 13 || i == 16 ? ':' : '0';
+        if (expected == '0') {
+            if (text[i] < '0' || text[i] > '9') return false;
+        } else if (text[i] != expected) return false;
+    }
+    int y = std::stoi(text.substr(0, 4));
+    int mo = std::stoi(text.substr(5, 2));
+    int d = std::stoi(text.substr(8, 2));
+    int h = std::stoi(text.substr(11, 2));
+    int mi = std::stoi(text.substr(14, 2));
+    int s = std::stoi(text.substr(17, 2));
+    if (y < 1 || mo < 1 || mo > 12 || h > 23 || mi > 59 || s > 59) return false;
+    const int monthDays[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+    bool leap = y % 4 == 0 && (y % 100 != 0 || y % 400 == 0);
+    int limit = monthDays[mo - 1] + (mo == 2 && leap ? 1 : 0);
+    if (d < 1 || d > limit) return false;
     seconds = daysFromCivil(y, mo, d) * 86400 + h * 3600 + mi * 60 + s;
     return true;
 }

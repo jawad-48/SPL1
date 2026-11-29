@@ -40,6 +40,22 @@ static dp::CleanResult run(const Col& c) { return dp::cleanColumn(grid(c.size())
 int main() {
     const double N = NAN_VALUE;
     const int L = dp::MAX_FILL_STEPS;
+    const double inf = std::numeric_limits<double>::infinity();
+    expect("infinite speeds are missing", same(run({40, inf, -inf, 45}).values, {40, 40, 40, 45}));
+    bool rejected = false;
+    try { dp::cleanColumn(grid(1), {40, 50}); }
+    catch (const std::invalid_argument&) { rejected = true; }
+    expect("mismatched timestamp and speed counts are rejected", rejected);
+    long long stamp = 0;
+    expect("impossible calendar dates rejected",
+           !dp::parseTimestamp("2012-02-30 00:00:00", stamp) &&
+           !dp::parseTimestamp("1900-02-29 00:00:00", stamp) &&
+           !dp::parseTimestamp("2012-04-31 00:00:00", stamp));
+    expect("valid leap century accepted", dp::parseTimestamp("2000-02-29 00:00:00", stamp));
+    expect("invalid time rejected",
+           !dp::parseTimestamp("2012-03-01 24:00:00", stamp) &&
+           !dp::parseTimestamp("2012-03-01 00:60:00", stamp) &&
+           !dp::parseTimestamp("2012-03-01 00:00:60", stamp));
 
     {   // a short gap is filled with the previous reading
         dp::CleanResult r = run({50, 0, 0, 0, 60});

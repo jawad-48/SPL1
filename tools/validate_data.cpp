@@ -88,7 +88,7 @@ int main(int argc, char** argv) {
             for (size_t i = 0; i < rows && i < raw.rows.size(); ++i) {
                 if (i > 0 && raw.times[i] - raw.times[i - 1] != dp::STEP_SECONDS) haveLast = false;
                 double v = raw.rows[i][j];
-                if (!std::isnan(v) && v > dp::IMPLAUSIBLE_MPH) ++rawBig;
+                if (std::isfinite(v) && v > dp::IMPLAUSIBLE_MPH) ++rawBig;
                 std::string expected;
                 if (!dp::isMissing(v)) { expected = dp::formatSpeed(v); last = v; haveLast = true; age = 0; }
                 else {
@@ -101,7 +101,7 @@ int main(int argc, char** argv) {
                 if (got != expected) ++badCells;
                 if (!got.empty()) {
                     double g = dp::parseNumber(got);
-                    allPositive = allPositive && !std::isnan(g) && g > 0;
+                    allPositive = allPositive && std::isfinite(g) && g > 0;
                     if (g > dp::IMPLAUSIBLE_MPH) ++outBig;
                 }
             }

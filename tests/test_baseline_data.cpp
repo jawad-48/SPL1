@@ -45,6 +45,16 @@ static bool throwsWith(const std::function<void()>& action, const std::string& f
 static TrafficSeries ramp(int n) { return parseTrafficSeries(rampLines(n), "ramp"); }
 
 int main() {
+    {
+        const auto lines = dp::readLines("data/traffic_data.csv");
+        const auto fromMemory = parseTrafficSeries(lines, "memory");
+        const auto fromFile = loadTrafficSeries("data/traffic_data.csv");
+        tu::expect("streaming loader matches in-memory parser on committed sample",
+                   fromMemory.times == fromFile.times && fromMemory.sensors == fromFile.sensors &&
+                   fromMemory.speeds == fromFile.speeds && fromMemory.ignoredColumns == fromFile.ignoredColumns);
+        tu::expect("impossible dates rejected by loader",
+                   throwsWith([&] { parseTrafficSeries({headerLine(SIX), "2012-02-30 00:00:00,1,2,3,4,5,6"}, "bad date"); }, "invalid timestamp"));
+    }
     // Shared runtime helpers must retain their CSV and whitespace behavior.
     tu::expect("trim: surrounding ASCII whitespace is removed",
                dp::trim(" \t hello world \r\n") == "hello world");
