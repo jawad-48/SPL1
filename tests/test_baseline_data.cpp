@@ -45,6 +45,20 @@ static bool throwsWith(const std::function<void()>& action, const std::string& f
 static TrafficSeries ramp(int n) { return parseTrafficSeries(rampLines(n), "ramp"); }
 
 int main() {
+    // Shared runtime helpers must retain their CSV and whitespace behavior.
+    tu::expect("trim: surrounding ASCII whitespace is removed",
+               dp::trim(" \t hello world \r\n") == "hello world");
+    tu::expect("trim: empty and all-whitespace strings are empty",
+               dp::trim("").empty() && dp::trim(" \t\r\n").empty());
+    tu::expect("CSV: empty fields and trailing commas are preserved",
+               dp::splitLine("a,,b,\r") == std::vector<std::string>({"a", "", "b", ""}));
+    long long sharedTime = 0;
+    tu::expect("timestamp: shared helper round trips a known date",
+               dp::parseTimestamp("2012-03-01 06:00:00", sharedTime) &&
+               dp::formatTimestamp(sharedTime) == "2012-03-01 06:00:00");
+    tu::expect("number: invalid text is missing, decimal values are preserved",
+               std::isnan(dp::parseNumber("bad")) && dp::parseNumber(" 12.5 ") == 12.5);
+
     // ------------------------------------------------------------------ sensor selection
     {
         std::vector<std::string> ids = {"999999", "773062", "716328", "111111", "717456", "717446", "716337", "716331"};   // shuffled + 2 unapproved
