@@ -105,27 +105,39 @@ The routing application displays:
 
 ## Build and Run
 
-The project uses C++17 and the standard library.
+Requires CMake 3.16+ and a C++17 compiler (MinGW g++ on Windows, g++ on Linux).
 
-The standalone Linear Regression baseline can be built using:
+Windows PowerShell (with MinGW Make and g++ on PATH):
 
-```bash
-mkdir -p build
-
-g++ -std=c++17 -O2 -Wall -Wextra \
--o build/linear_baseline \
-src/baseline_main.cpp \
-src/traffic_data.cpp \
-src/features.cpp \
-src/metrics.cpp \
-src/linear_regression.cpp \
-src/baseline_pipeline.cpp \
-src/baseline_report.cpp
-
-./build/linear_baseline
+```powershell
+cmake -S . -B build -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+ctest --test-dir build --output-on-failure
+.\build\routing.exe --from r2 --to r3 --row 489 --traffic data/traffic_data.csv --distances data/sensor_distances.csv
 ```
 
-For the predictive-routing CLI, refer to the corresponding build instructions and executable configuration in the project source and documentation.
+Linux (with g++ and Make installed):
+
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+ctest --test-dir build --output-on-failure
+./build/routing --from r2 --to r3 --row 489 --traffic data/traffic_data.csv --distances data/sensor_distances.csv
+```
+
+Use CMake 3.20+ for the exact CTest commands above, or run `ctest --output-on-failure` from inside build with older versions.
+
+Build only the applications: `cmake --build build --target applications`.
+
+Build one application: `cmake --build build --target linear_baseline` or `cmake --build build --target routing`.
+
+Build offline utilities: `cmake --build build --target data_tools`.
+
+Remove generated binaries and objects: `cmake --build build --target clean`.
+
+For debugging, configure a separate ignored directory, such as build/debug, with `-DCMAKE_BUILD_TYPE=Debug` and the same generator.
+
+The test suite uses the committed sample, not the private full dataset. Run the sample commands from the repository root. Dataset validation remains a separate offline operation (see data/README.md). Build and test execution for this configuration still requires local verification.
 
 ## Testing
 

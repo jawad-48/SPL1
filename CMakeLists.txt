@@ -1,0 +1,64 @@
+cmake_minimum_required(VERSION 3.16)
+project(SPL1 LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+    set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
+endif()
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    add_compile_options(-Wall -Wextra $<$<CONFIG:Release>:-O2>)
+endif()
+
+add_library(baseline STATIC
+    src/traffic_data.cpp src/features.cpp src/metrics.cpp
+    src/linear_regression.cpp src/baseline_pipeline.cpp src/baseline_report.cpp)
+add_library(routing_core STATIC
+    src/graph.cpp src/speed_forecaster.cpp src/travel_time_graph.cpp
+    src/route_planner.cpp src/clock_origin.cpp src/routing_cli.cpp)
+target_link_libraries(routing_core PUBLIC baseline)
+
+add_executable(linear_baseline src/baseline_main.cpp)
+target_link_libraries(linear_baseline PRIVATE baseline)
+add_executable(routing src/routing_main.cpp)
+target_link_libraries(routing PRIVATE routing_core)
+add_custom_target(applications DEPENDS linear_baseline routing)
+
+enable_testing()
+file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/test_tmp")
+
+# Each test has its own main. CTest runs from the repository root for data paths.
+function(add_spl_test name library)
+    add_executable(${name} tests/${name}.cpp)
+    target_link_libraries(${name} PRIVATE ${library})
+    add_test(NAME ${name} COMMAND ${name} ${ARGN})
+    set_tests_properties(${name} PROPERTIES
+        WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+        ENVIRONMENT "TMPDIR=${CMAKE_BINARY_DIR}/test_tmp;TEMP=${CMAKE_BINARY_DIR}/test_tmp;TMP=${CMAKE_BINARY_DIR}/test_tmp"
+        RUN_SERIAL TRUE)
+endfunction()
+
+add_spl_test(test_baseline_data baseline)
+add_spl_test(test_baseline_model baseline)
+add_spl_test(test_baseline_end_to_end baseline)
+add_spl_test(test_graph routing_core)
+add_spl_test(test_travel_time routing_core)
+add_spl_test(test_speed_forecaster routing_core)
+add_spl_test(test_route_integration routing_core)
+add_spl_test(test_routing_cli routing_core)
+add_spl_test(test_routing_executable baseline $<TARGET_FILE:routing>)
+add_dependencies(test_routing_executable routing)
+add_spl_test(test_clock_origin routing_core)
+add_spl_test(test_unavailable_sensor routing_core)
+
+add_executable(test_cleaning tools/test_cleaning.cpp)
+add_test(NAME test_cleaning COMMAND test_cleaning)
+set_tests_properties(test_cleaning PROPERTIES WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
+
+# Offline tools are built only when requested.
+foreach(tool prepare_data select_sensors sensor_gaps validate_data)
+    add_executable(${tool} EXCLUDE_FROM_ALL tools/${tool}.cpp)
+endforeach()
+target_link_libraries(sensor_gaps PRIVATE baseline)
+add_custom_target(data_tools DEPENDS prepare_data select_sensors sensor_gaps validate_data)
