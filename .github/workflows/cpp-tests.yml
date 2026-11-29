@@ -1,0 +1,25 @@
+name: C++ build and tests
+on:
+  push:
+    branches: [main, "feature/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Build applications and tests
+        run: cmake --build build --parallel 2
+      - name: Run regression tests
+        run: ctest --test-dir build --output-on-failure
+      - name: Build offline tools
+        run: cmake --build build --target data_tools --parallel 2
+      - name: Sample routing demonstration
+        run: ./build/routing --from r2 --to r3 --row 489 --traffic data/traffic_data.csv --distances data/sensor_distances.csv
