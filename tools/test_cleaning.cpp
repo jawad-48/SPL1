@@ -39,6 +39,12 @@ static dp::CleanResult run(const Col& c) { return dp::cleanColumn(grid(c.size())
 
 int main() {
     const double N = NAN_VALUE;
+    {
+        auto r = run({0, 45, 0, 46});
+        using S = dp::ObservationStatus;
+        expect("cleaning records missing, measured and imputed provenance",
+               r.status == std::vector<S>({S::Missing, S::Measured, S::Imputed, S::Measured}));
+    }
     const int L = dp::MAX_FILL_STEPS;
     const double inf = std::numeric_limits<double>::infinity();
     expect("infinite speeds are missing", same(run({40, inf, -inf, 45}).values, {40, 40, 40, 45}));

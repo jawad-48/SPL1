@@ -129,3 +129,7 @@ On Linux/macOS use `./build/prepare_data` and so on, without `.exe`.
 
 `tools/` holds one-time preprocessing programs. Your main program in `src/` only has to read the generated CSV files;
 remember that an empty field in `traffic_data.csv` means "missing".
+
+## Observation provenance
+
+Preparation writes `traffic_data.csv.status.csv` alongside the speed CSV. M = measured, I = forward-filled, X = missing, U = unknown. The loader validates headers, timestamps and speed/status consistency. Without the sidecar, valid speeds have unknown provenance. Principal held-out metrics score measured targets only; training retains usable filled targets. Regenerate the sidecar whenever preparing a new dataset.

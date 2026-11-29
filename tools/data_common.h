@@ -112,6 +112,7 @@ inline bool isMissing(double v) { return !std::isfinite(v) || v <= 0; }
 
 struct CleanResult {
     std::vector<double> values;                  // NaN = left empty
+    std::vector<ObservationStatus> status;
     int imputed = 0;
     std::map<int, int> runs;                     // length of a run of missing values -> how many such runs
 };
@@ -123,6 +124,7 @@ inline CleanResult cleanColumn(const std::vector<long long>& times, const std::v
     if (times.size() != column.size()) throw std::invalid_argument("timestamp and speed counts differ");
     CleanResult r;
     r.values.reserve(column.size());
+    r.status.reserve(column.size());
     double lastValid = NAN_VALUE;
     bool haveLast = false;
     int run = 0;
@@ -135,10 +137,11 @@ inline CleanResult cleanColumn(const std::vector<long long>& times, const std::v
             lastValid = v;
             haveLast = true;
             r.values.push_back(v);
+            r.status.push_back(ObservationStatus::Measured);
         } else {
             ++run;
-            if (haveLast && run <= MAX_FILL_STEPS) { r.values.push_back(lastValid); ++r.imputed; }
-            else r.values.push_back(NAN_VALUE);
+            if (haveLast && run <= MAX_FILL_STEPS) { r.values.push_back(lastValid); r.status.push_back(ObservationStatus::Imputed); ++r.imputed; }
+            else { r.values.push_back(NAN_VALUE); r.status.push_back(ObservationStatus::Missing); }
         }
     }
     if (run > 0) r.runs[run]++;

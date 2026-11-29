@@ -22,6 +22,7 @@ static TrafficSeries makeSeries(size_t rows, const std::function<double(size_t s
     s.speeds.assign(s.sensors.size(), std::vector<double>(rows));
     for (size_t r = 0; r < rows; ++r) s.times.push_back(1330560000LL + 300 * static_cast<long long>(r));
     for (size_t k = 0; k < s.sensors.size(); ++k) for (size_t r = 0; r < rows; ++r) s.speeds[k][r] = speed(k, r);
+    s.status.assign(s.sensors.size(), std::vector<dp::ObservationStatus>(s.rows(), dp::ObservationStatus::Measured));
     return s;
 }
 
@@ -38,6 +39,18 @@ static TrafficSeries meanReverting(size_t rows, unsigned seed) {
 static bool sameVector(const std::vector<double>& a, const std::vector<double>& b) { return a == b; }
 
 int main() {
+    {
+        auto s = meanReverting(300, 7);
+        s.status[0][299] = dp::ObservationStatus::Imputed;
+        s.status[0][298] = dp::ObservationStatus::Unknown;
+        auto r = runBaselineOnSeries(s, BaselineConfig());
+        tu::expect("measured-only scoring excludes imputed and unknown targets",
+                   r.sensors[0].excludedTargets == 2 && r.sensors[0].testSamples == 43 &&
+                   r.sensors[0].linearTest.n == r.sensors[0].persistenceTest.n);
+        s.status.clear();
+        r = runBaselineOnSeries(s, BaselineConfig());
+        tu::expect("legacy unknown targets are not scored", r.overallLinearTest.n == 0);
+    }
     // ------------------------------------------------------------------ metrics
     {
         Metrics m = computeMetrics({1, 2, 3}, {1, 4, 0});                     // errors 0, -2, +3

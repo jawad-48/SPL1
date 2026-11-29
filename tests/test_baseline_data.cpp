@@ -46,6 +46,16 @@ static TrafficSeries ramp(int n) { return parseTrafficSeries(rampLines(n), "ramp
 
 int main() {
     {
+        auto s = loadTrafficSeries("data/traffic_data.csv");
+        size_t measured = 0, imputed = 0;
+        for (const auto& column : s.status)
+            for (auto v : column) {
+                measured += v == dp::ObservationStatus::Measured;
+                imputed += v == dp::ObservationStatus::Imputed;
+            }
+        tu::expect("sample provenance aligns with all observations", measured == 3444 && imputed == 12);
+    }
+    {
         const auto lines = dp::readLines("data/traffic_data.csv");
         const auto fromMemory = parseTrafficSeries(lines, "memory");
         const auto fromFile = loadTrafficSeries("data/traffic_data.csv");

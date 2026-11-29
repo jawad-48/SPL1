@@ -77,6 +77,11 @@ BaselineResult runBaselineOnSeries(const TrafficSeries& series, const BaselineCo
         // 3. predict the held-out parts
         for (const Sample& sample : set.samples) {
             const Part part = partOfTargetRow(sample.targetRow, result.split);
+            if (part != Part::Train && (series.status.empty() ||
+                series.status.at(s).at(sample.targetRow) != dp::ObservationStatus::Measured)) {
+                ++r.excludedTargets;
+                continue;
+            }
             if (part == Part::Validation) addPrediction(r.validation, sample, model);
             else if (part == Part::Test) addPrediction(r.test, sample, model);
         }

@@ -57,8 +57,7 @@ std::string formatReport(const BaselineResult& r) {
         if (sr.droppedMissing > 0 || sr.droppedIrregular > 0)
             warnings.push_back(dp::fmt("sensor %s: %zu candidate samples dropped (%zu missing values, %zu time-grid holes).", sr.sensorId.c_str(), sr.droppedMissing + sr.droppedIrregular, sr.droppedMissing, sr.droppedIrregular));
     }
-    warnings.push_back("Values filled by the cleaning policy (last reading carried forward up to 30 min) look like real readings in the cleaned\n"
-                       "    file, so they are used as inputs and targets. Carried-forward targets are easy for persistence to predict.");
+    warnings.push_back("Principal held-out scores use measured targets only; imputed and unknown targets are excluded. Training and input windows retain usable filled values.");
     line("NOTES AND WARNINGS");
     for (const std::string& w : warnings) line("  * " + w);
     line();

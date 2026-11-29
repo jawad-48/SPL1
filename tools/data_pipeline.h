@@ -190,12 +190,17 @@ inline std::string buildOutputs(const std::string& source, const std::string& pr
     std::string traffic = "timestamp";
     for (const std::string& s : SELECTED_SENSORS) traffic += "," + s;
     traffic += "\n";
+    std::string provenance = traffic;
     for (size_t r = 0; r < table.times.size(); ++r) {
         traffic += formatTimestamp(table.times[r]);
+        provenance += formatTimestamp(table.times[r]);
         for (size_t k = 0; k < SELECTED_SENSORS.size(); ++k) traffic += "," + formatSpeed(cleaned[k].values[r]);
         traffic += "\n";
+        for (size_t k = 0; k < SELECTED_SENSORS.size(); ++k) { provenance += ","; provenance += static_cast<char>(cleaned[k].status[r]); }
+        provenance += "\n";
     }
     writeFile(prefix + "traffic_data.csv", traffic);
+    writeFile(prefix + "traffic_data.csv.status.csv", provenance);
 
     std::string locs = "sensor_id,latitude,longitude\n";
     for (const std::string& s : SELECTED_SENSORS) locs += s + "," + locations.at(s).latitude + "," + locations.at(s).longitude + "\n";

@@ -55,6 +55,7 @@ int main(int argc, char** argv) {
 
         // ---- traffic_data.csv
         Rows traffic = readCsv(prefix + "traffic_data.csv");
+        Rows provenance = readCsv(prefix + "traffic_data.csv.status.csv");
         if (traffic.empty()) throw std::runtime_error(prefix + "traffic_data.csv is empty");
         std::vector<std::string> expectedHeader = {"timestamp"};
         expectedHeader.insert(expectedHeader.end(), sensors.begin(), sensors.end());
@@ -80,6 +81,7 @@ int main(int argc, char** argv) {
         // ---- the missing-value policy, re-derived cell by cell
         size_t badCells = 0, filledCells = 0, emptyCells = 0, rawMissing = 0, rawBig = 0, outBig = 0;
         bool allPositive = true;
+        bool statusOk = provenance.size() == traffic.size() && !provenance.empty() && provenance[0] == traffic[0];
         for (size_t k = 0; k < sensors.size(); ++k) {
             size_t j = static_cast<size_t>(rawColumn(sensors[k]));
             bool haveLast = false;
@@ -90,15 +92,17 @@ int main(int argc, char** argv) {
                 double v = raw.rows[i][j];
                 if (std::isfinite(v) && v > dp::IMPLAUSIBLE_MPH) ++rawBig;
                 std::string expected;
+                char expectedStatus = 'M';
                 if (!dp::isMissing(v)) { expected = dp::formatSpeed(v); last = v; haveLast = true; age = 0; }
                 else {
                     ++rawMissing;
                     ++age;
-                    if (haveLast && age <= dp::MAX_FILL_STEPS) { expected = dp::formatSpeed(last); ++filledCells; }
-                    else { expected = ""; ++emptyCells; }
+                    if (haveLast && age <= dp::MAX_FILL_STEPS) { expected = dp::formatSpeed(last); expectedStatus = 'I'; ++filledCells; }
+                    else { expected = ""; expectedStatus = 'X'; ++emptyCells; }
                 }
                 const std::string got = traffic[i + 1].size() > k + 1 ? traffic[i + 1][k + 1] : "<missing field>";
                 if (got != expected) ++badCells;
+                statusOk = statusOk && provenance[i + 1].size() == sensors.size() + 1 && provenance[i + 1][0] == traffic[i + 1][0] && provenance[i + 1][k + 1] == std::string(1, expectedStatus);
                 if (!got.empty()) {
                     double g = dp::parseNumber(got);
                     allPositive = allPositive && std::isfinite(g) && g > 0;
@@ -108,6 +112,7 @@ int main(int argc, char** argv) {
         }
         check(dp::fmt("policy: all %zu cells match the independently re-derived values", rows * sensors.size()), badCells == 0,
               dp::fmt("%zu mismatching cells", badCells));
+        check("provenance: independently verified against original observations", statusOk);
         check("policy: no zero, negative or non-numeric value remains in traffic_data", allPositive);
         check(dp::fmt("policy: values above %g mph are kept, not deleted (original %zu, output %zu)", dp::IMPLAUSIBLE_MPH, rawBig, outBig), rawBig == outBig);
 
@@ -183,7 +188,7 @@ int main(int argc, char** argv) {
         }
 
         // ---- reproducibility: run the whole pipeline again into temporary files and compare
-        const std::vector<std::string> names = {"traffic_data.csv", "sensor_distances.csv", "sensor_locations.csv", "data_quality_report.txt"};
+        const std::vector<std::string> names = {"traffic_data.csv", "traffic_data.csv.status.csv", "sensor_distances.csv", "sensor_locations.csv", "data_quality_report.txt"};
         dp::buildOutputs(source, ".repro_", true);
         bool same = true;
         for (const std::string& n : names) {

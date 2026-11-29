@@ -14,8 +14,7 @@ Unit        : mph (METR-LA convention); MAE and RMSE, lower is better
 NOTES AND WARNINGS
   * The data spans only 2.00 days (< 7) and the test part is a single stretch of 7.25 hours, so these numbers
     check that the pipeline works; they are NOT a reliable estimate of forecasting accuracy.
-  * Values filled by the cleaning policy (last reading carried forward up to 30 min) look like real readings in the cleaned
-    file, so they are used as inputs and targets. Carried-forward targets are easy for persistence to predict.
+  * Principal held-out scores use measured targets only; imputed and unknown targets are excluded. Training and input windows retain usable filled values.
 
 SPLIT (chronological; a sample belongs to the part containing its TARGET row)
   train       rows [0, 403)   2012-03-01 06:00:00 -> 2012-03-02 15:30:00

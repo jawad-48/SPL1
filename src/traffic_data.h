@@ -20,6 +20,7 @@ struct TrafficSeries {
     std::vector<long long> times;              // seconds since 1970-01-01, strictly increasing
     std::vector<std::string> sensors;          // always exactly dp::SELECTED_SENSORS, in that order
     std::vector<std::vector<double>> speeds;   // speeds[sensor][row]; NaN means the field was empty
+    std::vector<std::vector<dp::ObservationStatus>> status; // [sensor][row], empty for legacy in-memory series
     size_t ignoredColumns = 0;                 // columns of the file that are NOT approved sensors
     size_t rows() const { return times.size(); }
 };

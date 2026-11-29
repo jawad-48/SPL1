@@ -1,4 +1,5 @@
 #include "traffic_data.h"
+#include <filesystem>
 
 using namespace std;
 
@@ -73,7 +74,43 @@ TrafficSeries parseTrafficSeries(const vector<string>& lines, const string& sour
 TrafficSeries loadTrafficSeries(const string& path) {
     ifstream input(path);
     if (!input) throw runtime_error("cannot open " + path);
-    return parseStream(input, path);
+    TrafficSeries series = parseStream(input, path);
+    using Status = dp::ObservationStatus;
+    series.status.resize(series.speeds.size());
+    for (size_t s = 0; s < series.speeds.size(); ++s)
+        for (double v : series.speeds[s])
+            series.status[s].push_back(isfinite(v) ? Status::Unknown : Status::Missing);
+
+    const string statusPath = path + ".status.csv";
+    if (!filesystem::exists(statusPath)) return series;
+    ifstream provenance(statusPath);
+    if (!provenance) throw runtime_error("cannot open " + statusPath);
+    string line;
+    if (!getline(provenance, line)) throw runtime_error("empty provenance file");
+    vector<string> header = dp::splitLine(line);
+    vector<string> expected = {"timestamp"};
+    expected.insert(expected.end(), series.sensors.begin(), series.sensors.end());
+    if (header != expected) throw runtime_error("provenance sensor header mismatch");
+    size_t row = 0;
+    while (getline(provenance, line)) {
+        if (dp::trim(line).empty()) continue;
+        auto fields = dp::splitLine(line);
+        if (row >= series.rows() || fields.size() != expected.size() ||
+            fields[0] != dp::formatTimestamp(series.times[row]))
+            throw runtime_error("provenance timestamp or row mismatch");
+        for (size_t s = 0; s < series.sensors.size(); ++s) {
+            const string& code = fields[s + 1];
+            if (code != "M" && code != "I" && code != "X" && code != "U")
+                throw runtime_error("invalid provenance status");
+            Status value = static_cast<Status>(code[0]);
+            if ((value == Status::Missing) != !isfinite(series.speeds[s][row]))
+                throw runtime_error("provenance disagrees with speed");
+            series.status[s][row] = value;
+        }
+        ++row;
+    }
+    if (provenance.bad() || row != series.rows()) throw runtime_error("provenance row count mismatch");
+    return series;
 }
 
 }  // namespace baseline

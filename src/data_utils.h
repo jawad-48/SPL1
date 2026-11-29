@@ -25,6 +25,8 @@
 
 namespace dp {
 
+enum class ObservationStatus : char { Measured = 'M', Imputed = 'I', Missing = 'X', Unknown = 'U' };
+
 // ------------------------------------------------------------------ settings
 // The six sensors were chosen by select_sensors.cpp (rules are documented in data/README.md).
 const std::vector<std::string> SELECTED_SENSORS = {"716328", "716331", "716337", "717446", "717456", "773062"};
