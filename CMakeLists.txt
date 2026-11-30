@@ -67,3 +67,5 @@ add_executable(route_diagnostics tools/route_diagnostics.cpp)
 target_link_libraries(route_diagnostics PRIVATE routing_core)
 add_test(NAME test_route_diagnostics COMMAND route_diagnostics)
 set_tests_properties(test_route_diagnostics PROPERTIES WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
+
+add_executable(verify_full_dataset tools/verify_full_dataset.cpp)

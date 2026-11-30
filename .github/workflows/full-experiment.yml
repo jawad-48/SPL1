@@ -1,0 +1,37 @@
+name: Full METR-LA experiment
+on:
+  push:
+    branches: [feature/full-dataset-baseline]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  experiment:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Obtain candidate dataset
+        run: |
+          mkdir -p data/full
+          curl --fail --location --retry 2 --max-time 180 https://raw.githubusercontent.com/leilin-research/GCGRNN/master/data/METR-LA_traffic_speed/metr-la.h5 -o data/full/metr-la.h5
+          sha256sum data/full/metr-la.h5
+      - name: Build C++ programs
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --parallel 2
+          cmake --build build --target data_tools --parallel 2
+      - name: Verify full dataset identity
+        run: |
+          ./build/prepare_data --h5-info
+          ./build/verify_full_dataset
+      - name: Prepare and validate
+        run: |
+          ./build/prepare_data --source h5
+          ./build/validate_data --source h5
+          git diff --exit-code -- data/
+      - name: Evaluate full dataset
+        run: |
+          ./build/linear_baseline --data data/full/processed/traffic_data.csv
+          ./build/linear_baseline --data data/full/processed/traffic_data.csv --horizon-steps 6
+      - name: Regression tests
+        run: ctest --test-dir build --output-on-failure
