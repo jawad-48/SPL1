@@ -1,5 +1,6 @@
 #include "baseline_pipeline.h"
 
+#include <algorithm>
 #include <cmath>
 #include <utility>
 
@@ -29,7 +30,7 @@ Part partOfTargetRow(size_t targetRow, const SplitBoundaries& b) {
 GdResult fitOnTargetsBefore(LinearModel& model, const SampleSet& samples, size_t trainEndRow, const GdOptions& options, size_t& trainSamples) {
     Matrix trainX;
     vector<double> trainY;
-    trainX.reserve(trainEndRow < samples.samples.size() ? trainEndRow : samples.samples.size());
+    trainX.reserve(min(trainEndRow, samples.samples.size()));
     trainY.reserve(trainX.capacity());
     for (const Sample& sample : samples.samples) {
         if (sample.targetRow >= trainEndRow) continue;
@@ -59,6 +60,34 @@ static void score(const Predictions& p, Metrics& linear, Metrics& persistence,
     }
     linear = lr.result();
     persistence = pe.result();
+}
+
+// Score only forecasts that could have been made after training finished,
+// and only against measured targets. Both models use exactly the same rows.
+static void predictHeldOut(const TrafficSeries& series, size_t sensor,
+                           const SampleSet& samples, const SplitBoundaries& split,
+                           const LinearModel& model, SensorResult& result) {
+    for (const Sample& sample : samples.samples) {
+        Part part = partOfTargetRow(sample.targetRow, split);
+        if (part == Part::Train) continue;
+
+        if (sample.originRow < split.trainEnd - 1) {
+            ++result.excludedEarlyOrigins;
+            continue;
+        }
+        if (series.status.empty() ||
+            series.status.at(sensor).at(sample.targetRow) != dp::ObservationStatus::Measured) {
+            ++result.excludedTargets;
+            continue;
+        }
+
+        if (part == Part::Validation)
+            addPrediction(result.validation, sample, model);
+        else
+            addPrediction(result.test, sample, model);
+    }
+    result.validationSamples = result.validation.actual.size();
+    result.testSamples = result.test.actual.size();
 }
 
 BaselineResult runBaselineOnSeries(TrafficSeries input, const BaselineConfig& config) {
@@ -93,23 +122,8 @@ BaselineResult runBaselineOnSeries(TrafficSeries input, const BaselineConfig& co
         r.coefficients = model.coefficients();
         r.intercept = model.intercept();
 
-        // 3. predict the held-out parts
-        for (const Sample& sample : set.samples) {
-            const Part part = partOfTargetRow(sample.targetRow, result.split);
-            if (part != Part::Train && sample.originRow < result.split.trainEnd - 1) {
-                ++r.excludedEarlyOrigins;
-                continue;
-            }
-            if (part != Part::Train && (series.status.empty() ||
-                series.status.at(s).at(sample.targetRow) != dp::ObservationStatus::Measured)) {
-                ++r.excludedTargets;
-                continue;
-            }
-            if (part == Part::Validation) addPrediction(r.validation, sample, model);
-            else if (part == Part::Test) addPrediction(r.test, sample, model);
-        }
-        r.validationSamples = r.validation.actual.size();
-        r.testSamples = r.test.actual.size();
+        // 3. Predict the held-out parts.
+        predictHeldOut(series, s, set, result.split, model, r);
 
         // 4. score
         score(r.validation, r.linearValidation, r.persistenceValidation, valLinear, valPersist);

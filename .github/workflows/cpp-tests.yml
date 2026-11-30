@@ -32,4 +32,4 @@ jobs:
       - name: Sample routing demonstration
         run: ./build/routing --from r2 --to r3 --row 489 --traffic data/traffic_data.csv --distances data/sensor_distances.csv
       - name: Investigate sample route diversity
-        run: ./build/route_diagnostics
+        run: ./build/route_diagnostics data/traffic_data.csv data/sensor_distances.csv

@@ -115,7 +115,8 @@ Windows PowerShell (with MinGW Make and g++ on PATH):
 cmake -S . -B build -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release
 cmake --build build
 ctest --test-dir build --output-on-failure
-.\build\routing.exe --from r2 --to r3 --row 489 --traffic data/traffic_data.csv --distances data/sensor_distances.csv
+cmake --build build --target setup_full_data
+.\build\routing.exe --from r2 --to r3 --row 34271
 ```
 
 Linux (with g++ and Make installed):
@@ -124,7 +125,8 @@ Linux (with g++ and Make installed):
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build
 ctest --test-dir build --output-on-failure
-./build/routing --from r2 --to r3 --row 489 --traffic data/traffic_data.csv --distances data/sensor_distances.csv
+cmake --build build --target setup_full_data
+./build/routing --from r2 --to r3 --row 34271
 ```
 
 Use CMake 3.20+ for the exact CTest commands above, or run `ctest --output-on-failure` from inside build with older versions.
@@ -139,7 +141,7 @@ Remove generated binaries and objects: `cmake --build build --target clean`.
 
 For debugging, configure a separate ignored directory, such as build/debug, with `-DCMAKE_BUILD_TYPE=Debug` and the same generator.
 
-The test suite uses the committed sample, not the private full dataset. Run the sample commands from the repository root. Dataset validation remains a separate offline operation (see data/README.md). Build and test execution for this configuration still requires local verification.
+The regression suite explicitly uses the committed two-day sample; application commands use all 119 days. Run from the repository root. Linux CI verifies both sample and full-data workflows; Windows compilation has not yet been verified.
 
 ## Testing
 

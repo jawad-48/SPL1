@@ -23,13 +23,20 @@ static void validateTrainingData(const Matrix& X, const vector<double>& y, bool 
 // ------------------------------------------------------------------ standardiser
 void Standardizer::fit(const Matrix& X, const vector<double>& y) {
     validateTrainingData(X, y, false);
-    const size_t n = X.size(), d = X[0].size();
+    const size_t n = X.size();
+    const size_t d = X[0].size();
     featureMean.assign(d, 0.0);
     featureStd.assign(d, 1.0);
-    for (const auto& row : X) for (size_t k = 0; k < d; ++k) featureMean[k] += row[k] / static_cast<double>(n);
+    for (const auto& row : X) {
+        for (size_t k = 0; k < d; ++k)
+            featureMean[k] += row[k] / static_cast<double>(n);
+    }
     for (size_t k = 0; k < d; ++k) {
         double ss = 0;
-        for (const auto& row : X) ss += (row[k] - featureMean[k]) * (row[k] - featureMean[k]);
+        for (const auto& row : X) {
+            double difference = row[k] - featureMean[k];
+            ss += difference * difference;
+        }
         const double s = sqrt(ss / static_cast<double>(n));
         if (!isfinite(s)) throw invalid_argument("feature scale overflow");
         featureStd[k] = s < 1e-12 ? 1.0 : s;
@@ -57,7 +64,9 @@ vector<double> Standardizer::scaleFeatures(const vector<double>& x) const {
 // ------------------------------------------------------------------ the exact solution (for checking)
 bool solveNormalEquation(const Matrix& X, const vector<double>& y, vector<double>& weights, double& bias) {
     validateTrainingData(X, y, false);
-    const size_t n = X.size(), d = X[0].size(), m = d + 1;          // the extra unknown is the bias
+    const size_t n = X.size();
+    const size_t d = X[0].size();
+    const size_t m = d + 1; // The extra unknown is the bias.
     vector<vector<double>> a(m, vector<double>(m + 1, 0.0));   // augmented matrix [A | b]
     for (size_t i = 0; i < n; ++i) {
         for (size_t p = 0; p < m; ++p) {
@@ -68,7 +77,9 @@ bool solveNormalEquation(const Matrix& X, const vector<double>& y, vector<double
     }
     for (size_t col = 0; col < m; ++col) {                          // Gaussian elimination with partial pivoting
         size_t pivot = col;
-        for (size_t r = col + 1; r < m; ++r) if (fabs(a[r][col]) > fabs(a[pivot][col])) pivot = r;
+        for (size_t r = col + 1; r < m; ++r) {
+            if (fabs(a[r][col]) > fabs(a[pivot][col])) pivot = r;
+        }
         if (fabs(a[pivot][col]) < 1e-10) return false;
         swap(a[col], a[pivot]);
         for (size_t r = 0; r < m; ++r) {
@@ -115,14 +126,15 @@ GdResult LinearModel::fit(const Matrix& X, const vector<double>& y, const GdOpti
     }
 
     // 2. Batch gradient descent on  loss = 0.5 * mean( (prediction - target)^2 ).
-    //    With standardised inputs the largest curvature is at most d, so a step of at most 1/d never overshoots.
+    // Cap the step size using the feature count; this is conservative for standardised inputs.
     const double rate = min(options.learningRate, 1.0 / static_cast<double>(d));
     weights_.assign(d, 0.0);
     bias_ = 0.0;
     GdResult result;
     double previousLoss = 0;
     vector<double> gradient(d);
-    for (int epoch = 1; epoch <= options.maxEpochs; ++epoch) {
+    for (int step = 0; step < options.maxEpochs; ++step) {
+        const int epoch = step + 1;
         fill(gradient.begin(), gradient.end(), 0.0);
         double gradientBias = 0, loss = 0;
         for (size_t i = 0; i < n; ++i) {
