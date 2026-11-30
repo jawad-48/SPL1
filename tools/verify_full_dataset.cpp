@@ -16,31 +16,29 @@ int main() {
         for (size_t i = 1; i < full.times.size(); ++i)
             if (full.times[i] - full.times[i-1] != dp::STEP_SECONDS)
                 throw runtime_error("irregular full time grid");
+        // Test the timestamp hypothesis against the entire original sample, not one matching cell.
+        // Preserve the original HDF5 time axis; the legacy sample was labeled six hours later.
+        const long long offset = 6 * 3600;
         size_t matched = 0;
         double maxDiff = 0;
         for (size_t i = 0; i < sample.times.size(); ++i) {
-            auto it = lower_bound(full.times.begin(), full.times.end(), sample.times[i]);
-            if (it == full.times.end() || *it != sample.times[i])
-                throw runtime_error("sample timestamp not found");
+            auto it = lower_bound(full.times.begin(), full.times.end(), sample.times[i] - offset);
+            if (it == full.times.end() || *it != sample.times[i] - offset)
+                throw runtime_error("shifted sample timestamp not found");
             size_t row = it - full.times.begin();
             for (size_t s = 0; s < full.ids.size(); ++s) {
                 double a = full.rows[row][s], b = sample.rows[i][s];
                 if (isnan(a) && isnan(b)) { ++matched; continue; }
-                if (!isfinite(a) || !isfinite(b) || abs(a-b) > 0.000051)
-                    {
-                    cerr << setprecision(17) << "Mismatch: sample row=" << i << " full row=" << row
-                         << " timestamp=" << dp::formatTimestamp(full.times[row])
+                if (!isfinite(a) || !isfinite(b) || abs(a-b) > 0.000051) {
+                    cerr << setprecision(17) << "Mismatch after six-hour offset: row=" << i
                          << " sensor=" << full.ids[s] << " full=" << a << " sample=" << b << "\n";
-                    for (size_t j = 0; j < min(size_t(100), full.times.size()); ++j)
-                        if (abs(full.rows[j][s]-b) < 0.000051)
-                            cerr << "Matching first sensor at " << dp::formatTimestamp(full.times[j]) << " row=" << j << "\n";
-                    throw runtime_error("sample value mismatch");
+                    throw runtime_error("timestamp hypothesis rejected");
                 }
                 maxDiff = max(maxDiff, abs(a-b));
                 ++matched;
             }
         }
-        cout << "FULL DATASET IDENTITY PASSED\n";
+        cout << "FULL DATASET IDENTITY PASSED WITH LEGACY SAMPLE OFFSET +21600 SECONDS\n";
         cout << "rows=" << full.times.size() << " sensors=" << full.ids.size() << " matched_cells=" << matched << " max_abs_difference=" << maxDiff << "\n";
         cout << dp::formatTimestamp(full.times.front()) << " -> " << dp::formatTimestamp(full.times.back()) << "\n";
         cout << "sensor,total,measured,imputed,empty,raw_missing_pct,mean,min,max,population_sd,longest_raw_missing_steps,training_missing_pct\n";

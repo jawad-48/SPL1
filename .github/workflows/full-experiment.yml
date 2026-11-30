@@ -14,7 +14,7 @@ jobs:
         run: |
           mkdir -p data/full
           curl --fail --location --retry 2 --max-time 180 https://raw.githubusercontent.com/leilin-research/GCGRNN/master/data/METR-LA_traffic_speed/metr-la.h5 -o data/full/metr-la.h5
-          sha256sum data/full/metr-la.h5
+          echo '64784b76d6fb8ec9bff4b6decafb354da2bb37840468fdccee5044e511277c05  data/full/metr-la.h5' | sha256sum --check
       - name: Build C++ programs
         run: |
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
