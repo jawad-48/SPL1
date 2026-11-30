@@ -19,8 +19,7 @@ Short-term traffic speed prediction and route recommendation on the METR-LA benc
 The generated files are produced by `tools/prepare_data.cpp` and checked by `tools/validate_data.cpp` (plain C++17, standard library only).
 
 **Important:** the generated files in the repository were first produced from the 2-day sample.
-Prediction needs the full dataset, so re-run the preparation with `--source h5` (section 8) and
-commit the result. The "Source speed file" line of `data_quality_report.txt` names the source used.
+Full-data preparation with `--source h5` writes only to the ignored `data/full/processed/` directory. Do not commit full-data outputs. The "Source speed file" line of `data_quality_report.txt` names the source used.
 
 ## 2. Source
 
@@ -33,8 +32,7 @@ commit the result. The "Source speed file" line of `data_quality_report.txt` nam
 ## 3. Dimensions, units and sampling
 
 * Sample file: 576 timestamps, 2012-03-01 06:00:00 to 2012-03-03 05:55:00 (Thursday 06:00 to Saturday 05:55),
-  207 sensors. That is only two days, so it contains no complete week and is too short for
-  time-of-week features or a chronological train/test split.
+  207 sensors. That is only two days, so it contains no complete week and is too short for reliable generalization or time-of-week features. A chronological split is used only for pipeline checks.
 * Sampling interval: 300 seconds. Verified: all 575 intervals in the sample are exactly 300 s.
 * Speed unit: **miles per hour**. This is the documented METR-LA convention. The numbers are
   consistent with it (maximum 70.0, median about 62) but the values alone cannot prove the unit.
@@ -60,7 +58,7 @@ Selection rules, applied by `tools/select_sensors.cpp` (run it to reproduce the 
 
 1. Every ID exists in the speed file, the location file and the ID list.
 2. At most 1% of the sensor's readings are missing (zero).
-3. All 30 ordered pairs among the six have a real record in the distance file, so every edge is genuine.
+3. All 30 ordered pairs among the six have a real record in the distance file, so every pair has a distance record (not verified road adjacency).
 4. Each of those 30 distances is at most 8,000 m.
 5. The two farthest sensors are at least 3,000 m apart, so the six are not just one interchange.
 
@@ -133,3 +131,5 @@ remember that an empty field in `traffic_data.csv` means "missing".
 ## Observation provenance
 
 Preparation writes `traffic_data.csv.status.csv` alongside the speed CSV. M = measured, I = forward-filled, X = missing, U = unknown. The loader validates headers, timestamps and speed/status consistency. Without the sidecar, valid speeds have unknown provenance. Principal held-out metrics score measured targets only; training retains usable filled targets. Regenerate the sidecar whenever preparing a new dataset.
+
+Full-data validation defaults to `data/full/processed/` with `--source h5`. The sample remains unchanged. Use `linear_baseline --data data/full/processed/traffic_data.csv` in Task 10. The specialized HDF5 reader and actual local input still need verification.

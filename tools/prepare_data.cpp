@@ -12,6 +12,7 @@
 #include "data_pipeline.h"
 
 #include <cstring>
+#include <filesystem>
 
 static void describeH5() {
     h5::File f(dp::FULL_H5);
@@ -39,8 +40,10 @@ int main(int argc, char** argv) {
     if (source != "csv" && source != "h5") { std::cerr << "--source must be csv or h5\n"; return 2; }
     try {
         if (info) { describeH5(); return 0; }
-        dp::buildOutputs(source, "data/", false);
-        std::cout << "\nWrote data/traffic_data.csv, data/traffic_data.csv.status.csv, data/sensor_distances.csv, data/sensor_locations.csv, data/data_quality_report.txt\n";
+        const std::string output = source == "h5" ? "data/full/processed/" : "data/";
+        std::filesystem::create_directories(output);
+        dp::buildOutputs(source, output, false);
+        std::cout << "\nWrote generated files under " << output << "\n";
     } catch (const std::exception& e) {
         std::cerr << "ERROR: " << e.what() << "\n";
         return 1;

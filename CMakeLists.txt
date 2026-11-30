@@ -62,3 +62,8 @@ foreach(tool prepare_data select_sensors sensor_gaps validate_data)
 endforeach()
 target_link_libraries(sensor_gaps PRIVATE baseline)
 add_custom_target(data_tools DEPENDS prepare_data select_sensors sensor_gaps validate_data)
+
+add_executable(route_diagnostics tools/route_diagnostics.cpp)
+target_link_libraries(route_diagnostics PRIVATE routing_core)
+add_test(NAME test_route_diagnostics COMMAND route_diagnostics)
+set_tests_properties(test_route_diagnostics PROPERTIES WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")

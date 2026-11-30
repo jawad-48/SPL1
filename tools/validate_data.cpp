@@ -39,13 +39,14 @@ static bool capture(const std::string& command, std::string& out) {
 }
 
 int main(int argc, char** argv) {
-    std::string source = "csv", dir = "data";
+    std::string source = "csv", dir;
     for (int i = 1; i < argc; ++i) {
         if (!std::strcmp(argv[i], "--source") && i + 1 < argc) source = argv[++i];
         else if (!std::strcmp(argv[i], "--data") && i + 1 < argc) dir = argv[++i];
         else { std::cerr << "usage: validate_data [--source csv|h5] [--data folder]\n"; return 2; }
     }
     const std::vector<std::string>& sensors = dp::SELECTED_SENSORS;
+    if (dir.empty()) dir = source == "h5" ? "data/full/processed" : "data";
     const std::string prefix = dir + "/";
     try {
         // ---- the original data, loaded again from scratch

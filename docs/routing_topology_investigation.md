@@ -1,0 +1,7 @@
+# Routing topology investigation
+
+The DCRNN source repository (https://github.com/liyaguang/DCRNN) describes precomputed road-network distances; the original distance table is not a road-segment adjacency list. The benchmark is described in Li et al., ICLR 2018 (https://arxiv.org/abs/1707.01926). Our six selected sensors form a complete directed waypoint graph, not verified physical alternate roads. Keep the graph unchanged pending directed segment geometry, sensor-to-segment mapping, turn restrictions and segment travel times. The nearly equal R2-R6 and R2-R1-R6 distances suggest possible overlap, not proof of overlap. Upstream speed weighting can change costs merely by subdividing an otherwise similar corridor. ETA is a predicted snapshot, not observed journey savings.
+
+The sample-based selection favors low missing rate, all 30 available distances <= 8000 m and spread >= 3000 m. Full-data quality remains unverified. The full-data preparation command now writes to ignored data/full/processed, and validation uses the matching directory. The HDF5 reader is specialized; the private full file is not present in CI. Run prepare_data --h5-info before preparation. Raw speeds alone occupy roughly 57 MB for 34272 x 207 doubles; actual peak memory and runtime are not benchmarked.
+
+Run route_diagnostics from the repository root. It trains once, evaluates all held-out origins with target rows in the sample, and compares each Dijkstra result against independent exhaustive simple-path enumeration. Actual results will be recorded after CI.
