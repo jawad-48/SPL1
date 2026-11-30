@@ -119,3 +119,7 @@ What these numbers do and do not show:
 ## Operational evaluation boundary (Task 06)
 
 Held-out targets are scored only when their origin is at or after trainEnd - 1. The fixed baseline is not retrained at the validation/test boundary. Measured targets only; earlier origins are counted separately.
+
+## Task 07: training safeguards and diagnostics
+
+Gradient descent retains its original half-MSE objective and arithmetic order. Invalid training values and options are rejected; failed refits invalidate the model. The optional `GdOptions::checkOls` defaults to true for baseline experiments and is disabled for operational routing. Prediction scales each feature inline, avoiding a temporary vector. No numerical speedup is claimed without benchmarking.

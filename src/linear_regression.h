@@ -29,6 +29,7 @@ struct GdOptions {
     double learningRate = 0.1;     // step size; automatically capped at 1/(number of features), which is always stable
     int maxEpochs = 20000;         // one epoch = one pass over all training samples = one weight update
     double tolerance = 1e-12;      // stop when one epoch changes the loss by less than this fraction of the loss
+    bool checkOls = true;          // independent least-squares diagnostic
 };
 
 struct GdResult {

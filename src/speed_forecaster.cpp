@@ -45,12 +45,14 @@ SpeedForecaster SpeedForecaster::trainBefore(const baseline::TrafficSeries& seri
     f.features_ = config.features;
     f.trainEndRow_ = trainEndRow;
     f.sensors_ = series.sensors;
+    baseline::GdOptions options = config.gd;
+    options.checkOls = false;
     for (size_t s = 0; s < visible.sensors.size(); ++s) {
         const baseline::SampleSet set = baseline::buildSamples(visible, s, config.features);
         baseline::LinearModel model;
         size_t used = 0;
         try {
-            baseline::fitOnTargetsBefore(model, set, trainEndRow, config.gd, used);
+            baseline::fitOnTargetsBefore(model, set, trainEndRow, options, used);
         } catch (const std::invalid_argument& e) {
             throw std::runtime_error("sensor " + visible.sensors[s] + ": cannot train, " + e.what() + dp::fmt(" (%zu training samples)", used));
         }

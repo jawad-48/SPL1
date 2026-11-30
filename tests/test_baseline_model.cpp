@@ -40,6 +40,43 @@ static bool sameVector(const std::vector<double>& a, const std::vector<double>& 
 
 int main() {
     {
+        Matrix X = {{1}, {2}, {3}, {4}};
+        std::vector<double> y = {2, 4, 6, 8};
+        LinearModel a, b;
+        GdOptions opt;
+        a.fit(X, y, opt);
+        opt.checkOls = false;
+        b.fit(X, y, opt);
+        tu::expect("optional OLS leaves predictions identical",
+                   a.olsAvailable() && !b.olsAvailable() &&
+                   a.coefficients() == b.coefficients() && a.predict({5}) == b.predict({5}));
+        bool invalid = false;
+        opt.learningRate = -1;
+        try { b.fit(X, y, opt); } catch (const std::invalid_argument&) { invalid = true; }
+        tu::expect("negative learning rate rejected and failed fit invalidated", invalid && !b.isFitted());
+        opt = GdOptions();
+        opt.maxEpochs = 0;
+        invalid = false;
+        try { b.fit(X, y, opt); } catch (const std::invalid_argument&) { invalid = true; }
+        tu::expect("zero epochs rejected", invalid);
+        opt = GdOptions();
+        opt.tolerance = -1;
+        invalid = false;
+        try { b.fit(X, y, opt); } catch (const std::invalid_argument&) { invalid = true; }
+        tu::expect("negative tolerance rejected", invalid);
+        X[0][0] = std::numeric_limits<double>::infinity();
+        invalid = false;
+        try { b.fit(X, y, GdOptions()); } catch (const std::invalid_argument&) { invalid = true; }
+        tu::expect("infinite training feature rejected", invalid);
+        X[0][0] = 1;
+        y[0] = std::numeric_limits<double>::quiet_NaN();
+        invalid = false;
+        try { b.fit(X, y, GdOptions()); } catch (const std::invalid_argument&) { invalid = true; }
+        tu::expect("NaN training target rejected", invalid);
+        b.fit({{1}, {1}, {1}, {1}}, {7, 7, 7, 7}, GdOptions());
+        tu::expect("constant feature and target produce constant prediction", b.predict({1}) == 7);
+    }
+    {
         auto s = meanReverting(300, 7);
         s.status[0][299] = dp::ObservationStatus::Imputed;
         s.status[0][298] = dp::ObservationStatus::Unknown;
