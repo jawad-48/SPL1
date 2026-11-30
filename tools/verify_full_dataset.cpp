@@ -27,7 +27,15 @@ int main() {
                 double a = full.rows[row][s], b = sample.rows[i][s];
                 if (isnan(a) && isnan(b)) { ++matched; continue; }
                 if (!isfinite(a) || !isfinite(b) || abs(a-b) > 0.000051)
-                    throw runtime_error("sample value mismatch at row " + to_string(i) + " sensor " + full.ids[s]);
+                    {
+                    cerr << setprecision(17) << "Mismatch: sample row=" << i << " full row=" << row
+                         << " timestamp=" << dp::formatTimestamp(full.times[row])
+                         << " sensor=" << full.ids[s] << " full=" << a << " sample=" << b << "\n";
+                    for (size_t j = 0; j < min(size_t(100), full.times.size()); ++j)
+                        if (abs(full.rows[j][s]-b) < 0.000051)
+                            cerr << "Matching first sensor at " << dp::formatTimestamp(full.times[j]) << " row=" << j << "\n";
+                    throw runtime_error("sample value mismatch");
+                }
                 maxDiff = max(maxDiff, abs(a-b));
                 ++matched;
             }
