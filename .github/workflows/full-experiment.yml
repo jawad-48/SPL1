@@ -31,7 +31,9 @@ jobs:
           git diff --exit-code -- data/
       - name: Evaluate full dataset
         run: |
-          ./build/linear_baseline --data data/full/processed/traffic_data.csv
-          ./build/linear_baseline --data data/full/processed/traffic_data.csv --horizon-steps 6
+          ./build/linear_baseline --data data/full/processed/traffic_data.csv --report build/full15.txt
+          ./build/linear_baseline --data data/full/processed/traffic_data.csv --horizon-steps 6 --report build/full30.txt
+          diff -u docs/full_baseline_report_15min.txt build/full15.txt
+          diff -u docs/full_baseline_report_30min.txt build/full30.txt
       - name: Regression tests
         run: ctest --test-dir build --output-on-failure

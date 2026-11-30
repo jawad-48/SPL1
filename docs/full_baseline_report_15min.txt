@@ -1,0 +1,91 @@
+LINEAR REGRESSION BASELINE REPORT
+=================================
+Data file   : data/full/processed/traffic_data.csv
+Rows        : 34272 (2012-03-01 00:00:00 -> 2012-06-27 23:55:00, 119.00 days, 5-minute steps)
+Sensors     : 716328, 716331, 716337, 717446, 717456, 773062 (6 sensors, 0 extra columns ignored)
+Target      : speed of the same sensor 3 steps (15 min) after the forecast time
+Features    : 6 lags = speed at t, t-1, ..., t-5 (the last 30 min); nothing later than t
+Model       : one Linear Regression per sensor, batch gradient descent (at most 20000 epochs, tolerance 1e-12);
+              inputs and target standardised with TRAINING statistics only
+Baseline    : persistence = the most recent reading carried forward
+Randomness  : none (weights start at zero), so every run gives the same numbers
+Unit        : mph (METR-LA convention); MAE and RMSE, lower is better
+
+NOTES AND WARNINGS
+  * sensor 716328: 2 held-out origins precede the training cutoff.
+  * sensor 716328: 140 held-out targets excluded for non-measured provenance.
+  * sensor 716328: 2175 candidate samples dropped (2175 missing values, 0 time-grid holes).
+  * sensor 716331: 2 held-out origins precede the training cutoff.
+  * sensor 716331: 137 held-out targets excluded for non-measured provenance.
+  * sensor 716331: 2147 candidate samples dropped (2147 missing values, 0 time-grid holes).
+  * sensor 716337: 2 held-out origins precede the training cutoff.
+  * sensor 716337: 129 held-out targets excluded for non-measured provenance.
+  * sensor 716337: 2111 candidate samples dropped (2111 missing values, 0 time-grid holes).
+  * sensor 717446: 2 held-out origins precede the training cutoff.
+  * sensor 717446: 152 held-out targets excluded for non-measured provenance.
+  * sensor 717446: 2374 candidate samples dropped (2374 missing values, 0 time-grid holes).
+  * sensor 717456: 2 held-out origins precede the training cutoff.
+  * sensor 717456: 130 held-out targets excluded for non-measured provenance.
+  * sensor 717456: 2191 candidate samples dropped (2191 missing values, 0 time-grid holes).
+  * sensor 773062: 2 held-out origins precede the training cutoff.
+  * sensor 773062: 130 held-out targets excluded for non-measured provenance.
+  * sensor 773062: 2111 candidate samples dropped (2111 missing values, 0 time-grid holes).
+  * Principal held-out scores use measured targets only; imputed and unknown targets are excluded. Training and input windows retain usable filled values.
+
+SPLIT (chronological; a sample belongs to the part containing its TARGET row)
+  train       rows [0, 23990)   2012-03-01 00:00:00 -> 2012-05-23 07:05:00
+  validation  rows [23990, 29131)   2012-05-23 07:10:00 -> 2012-06-10 03:30:00
+  test        rows [29131, 34272)   2012-06-10 03:35:00 -> 2012-06-27 23:55:00
+  fractions   train 0.70 / validation 0.15 / test 0.15 of the rows; validation is reported but nothing was tuned on it
+
+SAMPLES PER SENSOR
+  sensor   candidates  usable  dropped(missing)  dropped(grid)  train  validation  test
+  716328        34264   32089              2175              0  22678        4695  4574
+  716331        34264   32117              2147              0  22701        4703  4574
+  716337        34264   32153              2111              0  22721        4727  4574
+  717446        34264   31890              2374              0  22702        4631  4403
+  717456        34264   32073              2191              0  22641        4724  4576
+  773062        34264   32153              2111              0  22721        4726  4574
+
+TRAINING CHECK (training RMSE in mph: gradient descent vs the exact least-squares solution)
+  sensor   epochs  converged  gradient-descent    exact
+  716328      956  yes                  4.6588   4.6588
+  716331     2204  yes                  6.9043   6.9043
+  716337     1123  yes                  6.1336   6.1336
+  717446     1830  yes                  6.9699   6.9699
+  717456     1696  yes                  7.0326   7.0326
+  773062     1706  yes                  5.0577   5.0577
+
+COEFFICIENTS (mph; prediction = intercept + sum of coefficient * speed(t - k))
+  sensor   intercept   lag_0   lag_1   lag_2   lag_3   lag_4   lag_5
+  716328      8.1301   0.4603   0.1341   0.0930   0.1000   0.0520   0.0237
+  716331      4.2636   0.5689   0.0902   0.0824   0.0571   0.0435   0.0724
+  716337     10.4664   0.5491   0.1115   0.0710   0.0480   0.0264   0.0099
+  717446      4.2685   0.5483   0.1181   0.0764   0.0521   0.0508   0.0687
+  717456     10.4419   0.6218   0.0379   0.0545   0.0417   0.0337   0.0439
+  773062      4.8245   0.5367   0.1537   0.0881   0.0821   0.0285   0.0285
+  (neighbouring lags are strongly correlated, so individual coefficients are not reliable on their own)
+
+RESULTS ON VALIDATION DATA (held-out; mph)
+                  Linear Regression   |    Persistence      | RMSE change
+  sensor       n       MAE      RMSE   |     MAE      RMSE   | vs persist.
+  716328    4695 |  2.8887   4.5888 |  3.0011   4.8762 |   -5.9%
+  716331    4703 |  4.6257   6.6419 |  4.7264   7.1184 |   -6.7%
+  716337    4727 |  3.4381   5.7004 |  3.5955   6.1136 |   -6.8%
+  717446    4631 |  4.6516   6.6650 |  4.8428   7.1758 |   -7.1%
+  717456    4724 |  3.5492   6.7387 |  3.4927   7.0879 |   -4.9%
+  773062    4726 |  3.1151   5.4212 |  3.3549   5.8737 |   -7.7%
+  ALL      28206 |  3.7084   6.0108 |  3.8324   6.4280 |   -6.5%
+
+RESULTS ON TEST DATA (held-out; mph)
+                  Linear Regression   |    Persistence      | RMSE change
+  sensor       n       MAE      RMSE   |     MAE      RMSE   | vs persist.
+  716328    4574 |  3.1706   5.1804 |  3.3299   5.5600 |   -6.8%
+  716331    4574 |  4.7765   6.7465 |  4.9357   7.1921 |   -6.2%
+  716337    4574 |  3.4732   6.0086 |  3.6780   6.4523 |   -6.9%
+  717446    4403 |  4.9248   6.8409 |  5.1559   7.3548 |   -7.0%
+  717456    4576 |  3.9982   7.5265 |  4.0114   8.0234 |   -6.2%
+  773062    4574 |  3.1973   5.4437 |  3.4130   5.7439 |   -5.2%
+  ALL      27275 |  3.9172   6.3416 |  4.0806   6.7754 |   -6.4%
+
+RMSE change = (Linear Regression RMSE - persistence RMSE) / persistence RMSE; negative means Linear Regression had the smaller error.
