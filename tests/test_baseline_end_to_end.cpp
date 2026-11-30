@@ -39,7 +39,8 @@ static std::string readText(const std::string& path) {
 }
 
 int main() {
-    const BaselineConfig defaults;                                   // 6 lags, 3 steps, 70/15/15
+    BaselineConfig defaults;
+    defaults.dataPath = "data/traffic_data.csv";                                   // 6 lags, 3 steps, 70/15/15
     const BaselineResult result = runBaseline(defaults);
 
     // ---- what was evaluated
@@ -102,6 +103,7 @@ int main() {
     // ---- the committed reports must be what the code produces today
     {
         BaselineConfig thirty;
+        thirty.dataPath = "data/traffic_data.csv";
         thirty.features.horizonSteps = 6;
         tu::expect("committed report docs/baseline_report_15min.txt matches a fresh run (regenerate it if data or code changed)",
                    readText("docs/baseline_report_15min.txt") == formatReport(result));
@@ -112,6 +114,7 @@ int main() {
     // ---- other settings and failure handling
     {
         BaselineConfig thirty;
+        thirty.dataPath = "data/traffic_data.csv";
         thirty.features.horizonSteps = 6;
         BaselineResult r30 = runBaseline(thirty);
         bool horizonOk = !r30.sensors[0].test.targetRows.empty();

@@ -24,7 +24,7 @@
 namespace baseline {
 
 struct BaselineConfig {
-    std::string dataPath = "data/traffic_data.csv";
+    std::string dataPath = "data/full/processed/traffic_data.csv";
     FeatureConfig features;                 // 6 lags, 3 steps (15 minutes) ahead
     double trainFraction = 0.70;
     double validationFraction = 0.15;       // whatever is left over (15%) is the test part

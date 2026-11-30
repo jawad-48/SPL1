@@ -47,7 +47,7 @@ The project uses six selected traffic sensors from the METR-LA dataset.
 - Full local dataset: 34,272 observations
 - Committed sample dataset: 576 rows covering two days
 
-**Note:** The full dataset is maintained locally and is not included in the repository.
+**Application data:** 119 days (34,272 timestamps), March 1–June 27, 2012. The two-day fixture is only for regression tests. Both application executables default to data/full/processed/traffic_data.csv; there is no fallback to sample data.
 
 ## Data Preprocessing
 
@@ -80,8 +80,8 @@ Performance is evaluated using:
 
 See the following reports for the actual evaluation results:
 
-- `docs/baseline_report_15min.txt`
-- `docs/baseline_report_30min.txt`
+- `docs/full_baseline_report_15min.txt`
+- `docs/full_baseline_report_30min.txt`
 - `docs/linear_regression_baseline.md`
 
 ## Predictive Route Recommendation
@@ -104,6 +104,8 @@ The routing application displays:
 - Total estimated travel time.
 
 ## Build and Run
+
+After configuring and building, run `cmake --build build --target setup_full_data` once to automatically download the checksum-pinned HDF5 and prepare the full dataset with the C++ tools. Then run `build/routing` (Windows: `build/routing.exe`) or `build/linear_baseline` from the repository root. No sample fallback is permitted. An internet connection is needed for initial setup; subsequent runs are local.
 
 Requires CMake 3.16+ and a C++17 compiler (MinGW g++ on Windows, g++ on Linux).
 
@@ -170,7 +172,7 @@ The midterm test record reports 426 passing tests across eight test suites. Thes
 
 ### In Progress
 
-- Evaluation using the full 34,272-observation dataset
+- Application packaging and routing topology improvements
 
 ### Planned
 
@@ -183,7 +185,7 @@ The midterm test record reports 426 passing tests across eight test suites. Thes
 
 - Routing operates on selected sensor waypoints rather than a complete street-level road network.
 - Travel-time estimates use a forecast snapshot rather than continuously changing traffic conditions throughout a journey.
-- The full-dataset evaluation is not yet complete.
+- The full-dataset evaluation is complete; see docs/full_dataset_evaluation.md.
 - The current application uses a command-line interface.
 
 ## Future Work

@@ -25,8 +25,8 @@ jobs:
         run: |
           ./build/prepare_data --source csv
           git diff --exit-code -- data/
-          ./build/linear_baseline --report build/report15.txt
-          ./build/linear_baseline --horizon-steps 6 --report build/report30.txt
+          ./build/linear_baseline --data data/traffic_data.csv --report build/report15.txt
+          ./build/linear_baseline --data data/traffic_data.csv --horizon-steps 6 --report build/report30.txt
           diff -u docs/baseline_report_15min.txt build/report15.txt
           diff -u docs/baseline_report_30min.txt build/report30.txt
       - name: Sample routing demonstration

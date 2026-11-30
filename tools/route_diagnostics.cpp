@@ -38,8 +38,8 @@ static int indexOf(const vector<string>& ids, const string& id) {
 int main(int argc, char** argv) {
     try {
         if (argc != 1 && argc != 3) throw invalid_argument("usage: route_diagnostics [traffic.csv distances.csv]");
-        auto series = baseline::loadTrafficSeries(argc == 3 ? argv[1] : "data/traffic_data.csv");
-        auto distances = loadSensorDistances(argc == 3 ? argv[2] : "data/sensor_distances.csv");
+        auto series = baseline::loadTrafficSeries(argc == 3 ? argv[1] : "data/full/processed/traffic_data.csv");
+        auto distances = loadSensorDistances(argc == 3 ? argv[2] : "data/full/processed/sensor_distances.csv");
         baseline::BaselineConfig cfg;
         auto model = SpeedForecaster::train(series, cfg);
         const auto& ids = series.sensors;

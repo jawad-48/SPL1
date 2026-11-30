@@ -65,7 +65,16 @@ add_custom_target(data_tools DEPENDS prepare_data select_sensors sensor_gaps val
 
 add_executable(route_diagnostics tools/route_diagnostics.cpp)
 target_link_libraries(route_diagnostics PRIVATE routing_core)
-add_test(NAME test_route_diagnostics COMMAND route_diagnostics)
+add_test(NAME test_route_diagnostics COMMAND route_diagnostics data/traffic_data.csv data/sensor_distances.csv)
 set_tests_properties(test_route_diagnostics PROPERTIES WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
 
 add_executable(verify_full_dataset tools/verify_full_dataset.cpp)
+
+add_custom_target(setup_full_data
+    COMMAND ${CMAKE_COMMAND} -DPROJECT_ROOT=${CMAKE_SOURCE_DIR}
+        -DVERIFY_EXE=$<TARGET_FILE:verify_full_dataset>
+        -DPREPARE_EXE=$<TARGET_FILE:prepare_data>
+        -DVALIDATE_EXE=$<TARGET_FILE:validate_data>
+        -P ${CMAKE_SOURCE_DIR}/cmake/setup_full_data.cmake
+    DEPENDS verify_full_dataset prepare_data validate_data
+    VERBATIM)

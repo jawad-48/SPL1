@@ -6,9 +6,9 @@
 // Run:
 //   build/linear_baseline                              15-minute forecast, report printed to the screen
 //   build/linear_baseline --horizon-steps 6            30-minute forecast
-//   build/linear_baseline --report docs/baseline_report_15min.txt   also save the report to a file
+//   build/linear_baseline --report docs/full_baseline_report_15min.txt   also save the report to a file
 // Options:
-//   --data PATH           cleaned traffic file (default data/traffic_data.csv)
+//   --data PATH           cleaned traffic file (default data/full/processed/traffic_data.csv)
 //   --lags N              past readings used as features (default 6)
 //   --horizon-steps N     steps ahead to predict, 5 minutes each (default 3 = 15 min)
 //   --train-frac X, --val-frac X   chronological split fractions (default 0.70 and 0.15; the rest is test)
