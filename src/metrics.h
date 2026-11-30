@@ -7,6 +7,7 @@
 // near zero would make it explode. MAE and RMSE are what the approved proposal asks for.
 #pragma once
 
+#include <cstddef>
 #include <vector>
 
 namespace baseline {
@@ -17,7 +18,18 @@ struct Metrics {
     double rmse = 0;       // NaN when n == 0
 };
 
-// Throws std::invalid_argument if the two vectors have different lengths.
+// Accumulate observations without retaining extra prediction vectors.
+class MetricAccumulator {
+public:
+    void add(double predicted, double actual);
+    Metrics result() const;
+private:
+    size_t count = 0;
+    double sumAbs = 0, sumSq = 0;
+};
+
+// Throws std::invalid_argument for mismatched lengths or non-finite inputs.
+// Throws std::overflow_error if the error sums overflow.
 // With no predictions at all (n == 0) both errors are NaN: "nothing was measured" is not "zero error".
 Metrics computeMetrics(const std::vector<double>& predicted, const std::vector<double>& actual);
 

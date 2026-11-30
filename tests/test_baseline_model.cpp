@@ -40,6 +40,47 @@ static bool sameVector(const std::vector<double>& a, const std::vector<double>& 
 
 int main() {
     {
+        MetricAccumulator pooled;
+        pooled.add(4, 0);
+        for (int i = 0; i < 3; ++i) pooled.add(0, 0);
+        Metrics m = pooled.result();
+        tu::expect("pooled metrics weight individual observations, not sensor means",
+                   m.n == 4 && tu::near(m.mae, 1.0) && tu::near(m.rmse, 2.0));
+        bool invalid = false;
+        try { pooled.add(std::numeric_limits<double>::infinity(), 0); }
+        catch (const std::invalid_argument&) { invalid = true; }
+        tu::expect("metric accumulator rejects infinity without changing counts",
+                   invalid && pooled.result().n == 4);
+        invalid = false;
+        try { computeMetrics({0}, {std::numeric_limits<double>::quiet_NaN()}); }
+        catch (const std::invalid_argument&) { invalid = true; }
+        tu::expect("metrics reject NaN actual", invalid);
+        bool overflow = false;
+        try { pooled.add(std::numeric_limits<double>::max(), 0); }
+        catch (const std::overflow_error&) { overflow = true; }
+        tu::expect("metric overflow is rejected without changing counts", overflow && pooled.result().n == 4);
+    }
+    {
+        auto s = meanReverting(300, 7);
+        s.status[0][299] = dp::ObservationStatus::Imputed;
+        auto r = runBaselineOnSeries(s, BaselineConfig());
+        double absSum = 0, sqSum = 0;
+        size_t n = 0;
+        for (const auto& sensor : r.sensors) {
+            for (size_t i = 0; i < sensor.test.actual.size(); ++i) {
+                double e = sensor.test.linear[i] - sensor.test.actual[i];
+                absSum += std::fabs(e);
+                sqSum += e * e;
+                ++n;
+            }
+        }
+        tu::expect("unequal sensor counts: pooled metrics match independent raw-error calculation",
+                   r.sensors[0].testSamples + 1 == r.sensors[1].testSamples &&
+                   r.overallLinearTest.n == n && r.overallPersistenceTest.n == n &&
+                   tu::near(r.overallLinearTest.mae, absSum / n, 1e-9) &&
+                   tu::near(r.overallLinearTest.rmse, std::sqrt(sqSum / n), 1e-9));
+    }
+    {
         Matrix X = {{1}, {2}, {3}, {4}};
         std::vector<double> y = {2, 4, 6, 8};
         LinearModel a, b;

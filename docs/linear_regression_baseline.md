@@ -123,3 +123,7 @@ Held-out targets are scored only when their origin is at or after trainEnd - 1. 
 ## Task 07: training safeguards and diagnostics
 
 Gradient descent retains its original half-MSE objective and arithmetic order. Invalid training values and options are rejected; failed refits invalidate the model. The optional `GdOptions::checkOls` defaults to true for baseline experiments and is disabled for operational routing. Prediction scales each feature inline, avoiding a temporary vector. No numerical speedup is claimed without benchmarking.
+
+## Task 08: pooled evaluation memory
+
+`MetricAccumulator` tracks count, absolute error sum and squared error sum. Sensor and pooled metrics are accumulated in the original sensor/row order; pooled RMSE is the square root of total squared error divided by total eligible observations, not the mean of sensor RMSEs. Non-finite inputs and overflowing sums are rejected. Empty scores remain NaN. Prediction records are retained for diagnostics and later comparisons. The loaded series and completed sensor results move into the result rather than being duplicated. Pooling auxiliary storage is O(1) rather than O(P) for P held-out predictions; overall retained prediction storage remains O(P). No runtime or peak-memory benchmark was performed. Existing reports and chronological/provenance policies remain unchanged.

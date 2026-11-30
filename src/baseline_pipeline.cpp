@@ -1,19 +1,22 @@
 #include "baseline_pipeline.h"
 
 #include <cmath>
+#include <utility>
+
+using namespace std;
 
 namespace baseline {
 
 SplitBoundaries chronologicalBoundaries(size_t rows, double trainFraction, double validationFraction) {
     if (!(trainFraction > 0) || !(validationFraction > 0) || !(trainFraction + validationFraction < 1))
-        throw std::invalid_argument("fractions must satisfy 0 < train, 0 < validation and train + validation < 1");
+        throw invalid_argument("fractions must satisfy 0 < train, 0 < validation and train + validation < 1");
     SplitBoundaries b;
     b.rows = rows;
     // the tiny epsilon only protects against 0.7 + 0.15 being stored as 0.8499999...
-    b.trainEnd = static_cast<size_t>(std::floor(static_cast<double>(rows) * trainFraction + 1e-9));
-    b.validationEnd = static_cast<size_t>(std::floor(static_cast<double>(rows) * (trainFraction + validationFraction) + 1e-9));
+    b.trainEnd = static_cast<size_t>(floor(static_cast<double>(rows) * trainFraction + 1e-9));
+    b.validationEnd = static_cast<size_t>(floor(static_cast<double>(rows) * (trainFraction + validationFraction) + 1e-9));
     if (b.trainEnd == 0 || b.validationEnd <= b.trainEnd || b.validationEnd >= rows)
-        throw std::invalid_argument("too few rows to make non-empty training, validation and test parts");
+        throw invalid_argument("too few rows to make non-empty training, validation and test parts");
     return b;
 }
 
@@ -25,7 +28,9 @@ Part partOfTargetRow(size_t targetRow, const SplitBoundaries& b) {
 
 GdResult fitOnTargetsBefore(LinearModel& model, const SampleSet& samples, size_t trainEndRow, const GdOptions& options, size_t& trainSamples) {
     Matrix trainX;
-    std::vector<double> trainY;
+    vector<double> trainY;
+    trainX.reserve(trainEndRow < samples.samples.size() ? trainEndRow : samples.samples.size());
+    trainY.reserve(trainX.capacity());
     for (const Sample& sample : samples.samples) {
         if (sample.targetRow >= trainEndRow) continue;
         trainX.push_back(sample.x);
@@ -42,15 +47,29 @@ static void addPrediction(Predictions& p, const Sample& s, const LinearModel& mo
     p.persistence.push_back(s.lastObserved);
 }
 
-static void append(std::vector<double>& to, const std::vector<double>& from) { to.insert(to.end(), from.begin(), from.end()); }
+// Preserve sensor and row ordering when pooling, so rounding is unchanged.
+static void score(const Predictions& p, Metrics& linear, Metrics& persistence,
+                  MetricAccumulator& pooledLinear, MetricAccumulator& pooledPersistence) {
+    MetricAccumulator lr, pe;
+    for (size_t i = 0; i < p.actual.size(); ++i) {
+        lr.add(p.linear[i], p.actual[i]);
+        pe.add(p.persistence[i], p.actual[i]);
+        pooledLinear.add(p.linear[i], p.actual[i]);
+        pooledPersistence.add(p.persistence[i], p.actual[i]);
+    }
+    linear = lr.result();
+    persistence = pe.result();
+}
 
-BaselineResult runBaselineOnSeries(const TrafficSeries& series, const BaselineConfig& config) {
+BaselineResult runBaselineOnSeries(TrafficSeries input, const BaselineConfig& config) {
     BaselineResult result;
     result.config = config;
-    result.series = series;
+    result.series = move(input);
+    const TrafficSeries& series = result.series;
     result.split = chronologicalBoundaries(series.rows(), config.trainFraction, config.validationFraction);
 
-    std::vector<double> valActual, valLinear, valPersist, testActual, testLinear, testPersist;   // pooled over sensors
+    MetricAccumulator valLinear, valPersist, testLinear, testPersist;
+    result.sensors.reserve(series.sensors.size());
     for (size_t s = 0; s < series.sensors.size(); ++s) {
         SensorResult r;
         r.sensorId = series.sensors[s];
@@ -65,8 +84,8 @@ BaselineResult runBaselineOnSeries(const TrafficSeries& series, const BaselineCo
         LinearModel model;
         try {
             r.gd = fitOnTargetsBefore(model, set, result.split.trainEnd, config.gd, r.trainSamples);
-        } catch (const std::invalid_argument& e) {
-            throw std::runtime_error("sensor " + r.sensorId + ": cannot train, " + e.what() + dp::fmt(" (%zu training samples)", r.trainSamples));
+        } catch (const invalid_argument& e) {
+            throw runtime_error("sensor " + r.sensorId + ": cannot train, " + e.what() + dp::fmt(" (%zu training samples)", r.trainSamples));
         }
         r.olsAvailable = model.olsAvailable();
         r.trainRmseGd = model.trainRmseGradientDescent();
@@ -93,18 +112,14 @@ BaselineResult runBaselineOnSeries(const TrafficSeries& series, const BaselineCo
         r.testSamples = r.test.actual.size();
 
         // 4. score
-        r.linearValidation = computeMetrics(r.validation.linear, r.validation.actual);
-        r.persistenceValidation = computeMetrics(r.validation.persistence, r.validation.actual);
-        r.linearTest = computeMetrics(r.test.linear, r.test.actual);
-        r.persistenceTest = computeMetrics(r.test.persistence, r.test.actual);
-        append(valActual, r.validation.actual); append(valLinear, r.validation.linear); append(valPersist, r.validation.persistence);
-        append(testActual, r.test.actual); append(testLinear, r.test.linear); append(testPersist, r.test.persistence);
-        result.sensors.push_back(r);
+        score(r.validation, r.linearValidation, r.persistenceValidation, valLinear, valPersist);
+        score(r.test, r.linearTest, r.persistenceTest, testLinear, testPersist);
+        result.sensors.push_back(move(r));
     }
-    result.overallLinearValidation = computeMetrics(valLinear, valActual);
-    result.overallPersistenceValidation = computeMetrics(valPersist, valActual);
-    result.overallLinearTest = computeMetrics(testLinear, testActual);
-    result.overallPersistenceTest = computeMetrics(testPersist, testActual);
+    result.overallLinearValidation = valLinear.result();
+    result.overallPersistenceValidation = valPersist.result();
+    result.overallLinearTest = testLinear.result();
+    result.overallPersistenceTest = testPersist.result();
     return result;
 }
 

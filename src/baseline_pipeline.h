@@ -80,7 +80,8 @@ struct BaselineResult {
     Metrics overallLinearValidation, overallLinearTest, overallPersistenceValidation, overallPersistenceTest;
 };
 
-BaselineResult runBaselineOnSeries(const TrafficSeries& series, const BaselineConfig& config);
+// Own the series: lvalue callers retain their data; temporaries are moved into the result.
+BaselineResult runBaselineOnSeries(TrafficSeries series, const BaselineConfig& config);
 BaselineResult runBaseline(const BaselineConfig& config);    // loads config.dataPath first
 
 }  // namespace baseline
