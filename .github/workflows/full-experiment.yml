@@ -1,7 +1,7 @@
 name: Full METR-LA experiment
 on:
   push:
-    branches: [feature/full-dataset-baseline, feature/full-data-defaults]
+    branches: [feature/full-dataset-baseline, feature/full-data-defaults, feature/full-routing-audit]
   workflow_dispatch:
 permissions:
   contents: read
@@ -27,5 +27,7 @@ jobs:
           diff -u docs/full_baseline_report_30min.txt build/full30.txt
       - name: Verify default routing on full data
         run: ./build/routing --from r2 --to r3 --row 34271
+      - name: Full historical route diversity
+        run: ./build/route_diagnostics
       - name: Regression tests
         run: ctest --test-dir build --output-on-failure
