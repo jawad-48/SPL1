@@ -200,3 +200,7 @@ The remaining development work focuses on implementing and evaluating a Neural N
 **Student:** Muhtasim Jawad  
 **Roll:** 1706  
 **Institute:** Institute of Information Technology, University of Dhaka
+
+## Routing interpretation
+
+The CLI reports the optimal and, where available, second-best distinct waypoint sequence under the same forecast snapshot. These are model-priced waypoint sequences, not verified disjoint road corridors. See docs/full_dataset_routing_evaluation.md for the full historical audit and limitations.

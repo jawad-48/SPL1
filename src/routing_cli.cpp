@@ -372,6 +372,20 @@ int runImpl(const std::vector<std::string>& args, std::istream* in, std::ostream
         for (size_t i = 0; i < route.unavailableSensors.size(); ++i)
             out << "Note: sensor " << route.unavailableSensors[i].sensorId << " (" << routeName(route.unavailableSensors[i].sensorId)
                 << ") has no forecast, so no leg can start from it: routes passing through it were not considered (it can still be the destination).\n";
+        // Compare a distinct waypoint sequence without changing the optimal route.
+        const RouteResult alternative = planAlternativeFromSnapshot(snapshot, distances, route);
+        if (alternative.reachable) {
+            out << "Second-best waypoint sequence: ";
+            for (size_t i = 0; i < alternative.path.size(); ++i)
+                out << (i ? " -> " : "") << routeName(alternative.path[i]);
+            out << "\n  Estimated ETA: " << dp::fmt("%.3f", alternative.etaMinutes)
+                << " minutes (extra " << dp::fmt("%.3f", std::max(0.0, alternative.etaMinutes - route.etaMinutes))
+                << " minutes)\n";
+        } else {
+            out << "No distinct alternative waypoint sequence is available.\n";
+        }
+        out << "Routing limitation: pairwise shortest-road distances may share physical roads. "
+            << "Different waypoint sequences are not verified independent road routes.\n";
         out << "(Upstream-speed assumption and other limits: docs/predictive_routing.md.)\n";
         return EXIT_OK;
     } catch (const CliError& e) {

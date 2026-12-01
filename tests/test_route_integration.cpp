@@ -232,6 +232,10 @@ static void testChangingTraffic() {
     const auto first = routing::planRouteFromSnapshot(snapshot, roads, id(0), id(3));
     expect("synthetic diamond: faster R2 corridor wins", first.reachable &&
            first.path == std::vector<std::string>{id(0), id(1), id(3)});
+    const auto alternate = routing::planAlternativeFromSnapshot(snapshot, roads, first);
+    expect("synthetic diamond: second-best distinct route is the slower corridor",
+           alternate.reachable && alternate.path == std::vector<std::string>{id(0), id(2), id(3)} &&
+           alternate.etaMinutes > first.etaMinutes);
     snapshot.sensors[1].speedMph = 10;
     snapshot.sensors[2].speedMph = 60;
     const auto second = routing::planRouteFromSnapshot(snapshot, roads, id(0), id(3));
@@ -242,6 +246,8 @@ static void testChangingTraffic() {
            near(second.etaMinutes, bruteForceEta(roads, snapshot, id(0), id(3)), 1e-9));
     snapshot.sensors[2].available = false;
     const auto third = routing::planRouteFromSnapshot(snapshot, roads, id(0), id(3));
+    expect("synthetic diamond: unavailable corridor leaves no alternative",
+           !routing::planAlternativeFromSnapshot(snapshot, roads, third).reachable);
     expect("synthetic diamond: missing intermediate forecast removes its outgoing edge",
            third.reachable && third.path == std::vector<std::string>{id(0), id(1), id(3)});
 }

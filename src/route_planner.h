@@ -34,6 +34,13 @@ struct RouteResult {
 RouteResult planRouteFromSnapshot(const ForecastSnapshot& snapshot, const std::vector<DistanceRecord>& distances,
                                   const std::string& source, const std::string& destination, const RouteConfig& config = RouteConfig());
 
+// Find the cheapest distinct waypoint sequence by excluding each best-path edge in turn.
+// This is not a guarantee of a physically disjoint road corridor.
+RouteResult planAlternativeFromSnapshot(const ForecastSnapshot& snapshot,
+                                        const std::vector<DistanceRecord>& distances,
+                                        const RouteResult& best,
+                                        const RouteConfig& config = RouteConfig());
+
 // Forecast at originRow (reads only rows <= originRow), then plan.
 RouteResult planRoute(const baseline::TrafficSeries& series, const SpeedForecaster& forecaster, const std::vector<DistanceRecord>& distances,
                       size_t originRow, const std::string& source, const std::string& destination, const RouteConfig& config = RouteConfig());

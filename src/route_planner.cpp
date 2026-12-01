@@ -2,14 +2,16 @@
 
 #include <stdexcept>
 
+using namespace std;
+
 namespace routing {
 
-RouteResult planRouteFromSnapshot(const ForecastSnapshot& snapshot, const std::vector<DistanceRecord>& distances,
-                                  const std::string& source, const std::string& destination, const RouteConfig& config) {
+RouteResult planRouteFromSnapshot(const ForecastSnapshot& snapshot, const vector<DistanceRecord>& distances,
+                                  const string& source, const string& destination, const RouteConfig& config) {
     const SensorForecast* from = snapshot.find(source);
-    if (from == nullptr) throw std::invalid_argument("unknown source sensor '" + source + "'");
-    if (snapshot.find(destination) == nullptr) throw std::invalid_argument("unknown destination sensor '" + destination + "'");
-    if (!from->available) throw std::runtime_error("source sensor " + source + " has no forecast: " + from->reason);
+    if (from == nullptr) throw invalid_argument("unknown source sensor '" + source + "'");
+    if (snapshot.find(destination) == nullptr) throw invalid_argument("unknown destination sensor '" + destination + "'");
+    if (!from->available) throw runtime_error("source sensor " + source + " has no forecast: " + from->reason);
 
     const TravelTimeGraph tt = buildTravelTimeGraph(distances, snapshot, config.minSpeedMph);
     const spl1::PathResult found = tt.graph.shortestPath(source, destination);
@@ -27,14 +29,37 @@ RouteResult planRouteFromSnapshot(const ForecastSnapshot& snapshot, const std::v
     result.etaMinutes = found.totalCost;
     for (size_t i = 0; i + 1 < found.path.size(); ++i) {
         const RouteLeg* leg = tt.findLeg(found.path[i], found.path[i + 1]);
-        if (leg == nullptr) throw std::logic_error("internal error: path edge " + found.path[i] + " -> " + found.path[i + 1] + " has no recorded leg");
+        if (leg == nullptr) throw logic_error("internal error: path edge " + found.path[i] + " -> " + found.path[i + 1] + " has no recorded leg");
         result.legs.push_back(*leg);
     }
     return result;
 }
 
-RouteResult planRoute(const baseline::TrafficSeries& series, const SpeedForecaster& forecaster, const std::vector<DistanceRecord>& distances,
-                      size_t originRow, const std::string& source, const std::string& destination, const RouteConfig& config) {
+RouteResult planAlternativeFromSnapshot(const ForecastSnapshot& snapshot,
+                                        const vector<DistanceRecord>& distances,
+                                        const RouteResult& best, const RouteConfig& config) {
+    RouteResult alternative;
+    if (!best.reachable || best.path.size() < 2) return alternative;
+
+    // Every different simple path must omit at least one edge of the best path.
+    // Try each omission and keep the cheapest reachable candidate.
+    for (size_t i = 0; i + 1 < best.path.size(); ++i) {
+        vector<DistanceRecord> remaining;
+        for (const DistanceRecord& road : distances) {
+            if (road.from == best.path[i] && road.to == best.path[i + 1]) continue;
+            remaining.push_back(road);
+        }
+
+        RouteResult candidate = planRouteFromSnapshot(snapshot, remaining,
+                                  best.path.front(), best.path.back(), config);
+        if (candidate.reachable && candidate.etaMinutes < alternative.etaMinutes)
+            alternative = candidate;
+    }
+    return alternative;
+}
+
+RouteResult planRoute(const baseline::TrafficSeries& series, const SpeedForecaster& forecaster, const vector<DistanceRecord>& distances,
+                      size_t originRow, const string& source, const string& destination, const RouteConfig& config) {
     const ForecastSnapshot snapshot = forecaster.predictAt(series, originRow, config.minSpeedMph);
     return planRouteFromSnapshot(snapshot, distances, source, destination, config);
 }
