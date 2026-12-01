@@ -78,3 +78,5 @@ add_custom_target(setup_full_data
         -P ${CMAKE_SOURCE_DIR}/cmake/setup_full_data.cmake
     DEPENDS verify_full_dataset prepare_data validate_data
     VERBATIM)
+
+add_executable(sensor_topology_audit tools/sensor_topology_audit.cpp)

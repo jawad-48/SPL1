@@ -27,6 +27,8 @@ jobs:
           diff -u docs/full_baseline_report_30min.txt build/full30.txt
       - name: Verify default routing on full data
         run: ./build/routing --from r2 --to r3 --row 34271
+      - name: Audit training-only sensor candidates and distance overlap
+        run: ./build/sensor_topology_audit
       - name: Full historical route diversity
         run: ./build/route_diagnostics
       - name: Regression tests
