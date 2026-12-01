@@ -212,7 +212,42 @@ static void testCommittedSample() {
     std::printf("      (informational: 716328 -> 773062 at %s: %.3f min via %zu sensors)\n", dp::formatTimestamp(r.originTime).c_str(), r.etaMinutes, r.path.size());
 }
 
+// Synthetic diamond: two genuinely distinct abstract paths, equal distances.
+// This verifies traffic-dependent routing, not real Los Angeles road geometry.
+static void testChangingTraffic() {
+    routing::ForecastSnapshot snapshot;
+    for (size_t i = 0; i < 6; ++i) {
+        routing::SensorForecast sensor;
+        sensor.sensorId = id(i);
+        sensor.available = true;
+        sensor.speedMph = 30;
+        snapshot.sensors.push_back(sensor);
+    }
+    std::vector<routing::DistanceRecord> roads = {
+        {id(0), id(1), 1000}, {id(1), id(3), 1000},
+        {id(0), id(2), 1000}, {id(2), id(3), 1000}
+    };
+    snapshot.sensors[1].speedMph = 60;
+    snapshot.sensors[2].speedMph = 10;
+    const auto first = routing::planRouteFromSnapshot(snapshot, roads, id(0), id(3));
+    expect("synthetic diamond: faster R2 corridor wins", first.reachable &&
+           first.path == std::vector<std::string>{id(0), id(1), id(3)});
+    snapshot.sensors[1].speedMph = 10;
+    snapshot.sensors[2].speedMph = 60;
+    const auto second = routing::planRouteFromSnapshot(snapshot, roads, id(0), id(3));
+    expect("synthetic diamond: congestion switches route to R3", second.reachable &&
+           second.path == std::vector<std::string>{id(0), id(2), id(3)});
+    expect("synthetic diamond: both costs match independent enumeration",
+           near(first.etaMinutes, 1000.0 / (30 * 26.8224) + 1000.0 / (60 * 26.8224), 1e-9) &&
+           near(second.etaMinutes, bruteForceEta(roads, snapshot, id(0), id(3)), 1e-9));
+    snapshot.sensors[2].available = false;
+    const auto third = routing::planRouteFromSnapshot(snapshot, roads, id(0), id(3));
+    expect("synthetic diamond: missing intermediate forecast removes its outgoing edge",
+           third.reachable && third.path == std::vector<std::string>{id(0), id(1), id(3)});
+}
+
 int main() {
+    testChangingTraffic();
     const baseline::TrafficSeries series = syntheticSeries(400);
     const baseline::BaselineConfig cfg;
     const routing::SpeedForecaster f = routing::SpeedForecaster::train(series, cfg);
