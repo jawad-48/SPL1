@@ -216,3 +216,7 @@ The C++17 mathematical utilities and training-only Standardizer are in `src/math
 ## Neural forward pass (Task 13)
 
 `NeuralNetwork::forward` accepts standardized features and returns hidden preactivations, ReLU activations and a linear scalar prediction. `predictRaw` uses an externally fitted shared Standardizer without refitting. The network remains untrained and is not used by production routing. See [forward-pass documentation](docs/neural_network_forward.md).
+
+## Neural loss and backpropagation (Task 14)
+
+`src/neural_backpropagation.cpp` computes full squared error, MSE, the ReLU derivative and single-sample or mean batch gradients using the current neural parameters. No parameter updates or training occur. See [backpropagation documentation](docs/neural_network_backpropagation.md).

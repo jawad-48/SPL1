@@ -84,3 +84,7 @@ Implement ReLU, a validated parameter replacement interface and forward propagat
 ## Task 13 verification checkpoint
 
 Checked ReLU and forward propagation at fbb30dda9c38434ad812e8416eba7314b679a603 passed both Linux workflows (46898554735, 46898554665), 16 suites, 49 new forward checks, 31 initialization and 46 math checks. Full baseline reports and routing diagnostics unchanged. See neural_network_forward.md. Task 14 is MSE and backpropagation only.
+
+## Task 14 scope
+
+Implement full MSE and analytical single-sample/batch gradients, and independently check every parameter using central finite differences. No parameter updates or training. See neural_network_backpropagation.md.

@@ -12,7 +12,7 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
 endif()
 
 add_library(math_core STATIC src/math_utils.cpp)
-add_library(neural_core STATIC src/neural_network.cpp)
+add_library(neural_core STATIC src/neural_network.cpp src/neural_backpropagation.cpp)
 target_link_libraries(neural_core PUBLIC math_core)
 
 add_library(baseline STATIC
@@ -49,6 +49,7 @@ add_spl_test(test_baseline_model baseline)
 add_spl_test(test_math_utils baseline)
 add_spl_test(test_neural_network neural_core)
 add_spl_test(test_neural_forward neural_core)
+add_spl_test(test_neural_backpropagation neural_core)
 add_spl_test(test_baseline_end_to_end baseline)
 add_spl_test(test_graph routing_core)
 add_spl_test(test_travel_time routing_core)

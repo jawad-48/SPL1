@@ -29,7 +29,24 @@ struct ForwardResult {
     double prediction = 0; // linear output in standardized target units
 };
 
-// Parameters, initialization and forward computation. No training yet.
+// Full MSE (not the half-MSE used by Linear Regression).
+double squaredError(double prediction, double target);
+double meanSquaredError(const Vector& predictions, const Vector& targets);
+double reluDerivative(double preactivation);
+
+struct NeuralGradients {
+    Matrix dW1;
+    Vector db1;
+    Matrix dW2;
+    Vector db2;
+};
+
+struct LossGradients {
+    double loss = 0;
+    NeuralGradients gradients;
+};
+
+// Parameters, forward computation and gradients. No parameter updates yet.
 class NeuralNetwork {
 public:
     explicit NeuralNetwork(const NeuralConfig& config = NeuralConfig());
@@ -43,6 +60,14 @@ public:
 
     // Input is already standardized. Does not fit a scaler or change weights.
     ForwardResult forward(const Vector& standardizedInput) const;
+
+    // Compute full MSE and gradients from current parameters; no mutation.
+    LossGradients lossAndGradients(const Vector& standardizedInput,
+                                  double standardizedTarget) const;
+
+    // Mean loss and mean gradients across a nonempty standardized batch.
+    LossGradients batchLossAndGradients(const Matrix& standardizedInputs,
+                                       const Vector& standardizedTargets) const;
 
     // Optional raw-unit inference using an externally fitted training scaler.
     // This does not imply the network is trained or the prediction is a valid speed.
