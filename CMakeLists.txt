@@ -11,9 +11,14 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     add_compile_options(-Wall -Wextra $<$<CONFIG:Release>:-O2>)
 endif()
 
+add_library(math_core STATIC src/math_utils.cpp)
+add_library(neural_core STATIC src/neural_network.cpp)
+target_link_libraries(neural_core PUBLIC math_core)
+
 add_library(baseline STATIC
-    src/traffic_data.cpp src/features.cpp src/metrics.cpp src/math_utils.cpp
+    src/traffic_data.cpp src/features.cpp src/metrics.cpp
     src/linear_regression.cpp src/baseline_pipeline.cpp src/baseline_report.cpp)
+target_link_libraries(baseline PUBLIC math_core)
 add_library(routing_core STATIC
     src/graph.cpp src/speed_forecaster.cpp src/travel_time_graph.cpp
     src/route_planner.cpp src/clock_origin.cpp src/routing_cli.cpp)
@@ -42,6 +47,7 @@ endfunction()
 add_spl_test(test_baseline_data baseline)
 add_spl_test(test_baseline_model baseline)
 add_spl_test(test_math_utils baseline)
+add_spl_test(test_neural_network neural_core)
 add_spl_test(test_baseline_end_to_end baseline)
 add_spl_test(test_graph routing_core)
 add_spl_test(test_travel_time routing_core)

@@ -68,3 +68,7 @@ Next: Task 02, establish repeatable build and test baseline before any behavior-
 ## Task 11 verification checkpoint
 
 Shared math utilities and Standardizer implemented on 661cfb27e88535e6975f637be95185134203e36a; both Linux verification workflows passed (46890250898, 46890250959), 14 suites and 46 mathematical checks, unchanged baseline reports. See mathematical_foundation.md. Task 12 is neural parameter structure and deterministic initialization only, not forward propagation or training.
+
+## Task 12 scope
+
+Implement the neural parameter structure and deterministic initialization only, using shared math_core. Forward propagation is Task 13. No change to the full METR-LA data, baseline or waypoint model is intended; see neural_network_initialization.md for verification.

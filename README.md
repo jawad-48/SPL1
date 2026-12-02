@@ -208,3 +208,7 @@ The CLI reports the optimal and, where available, second-best distinct waypoint 
 ## Shared mathematical foundation
 
 The C++17 mathematical utilities and training-only Standardizer are in `src/math_utils.h` and `src/math_utils.cpp`. Linear Regression reuses the scaler; future neural models can reuse it without learning from held-out data. See [mathematical foundation](docs/mathematical_foundation.md) for formulas, examples and constraints. Neural Network implementation begins in Task 12.
+
+## Neural Network structure (Task 12)
+
+`src/neural_network.h` and `.cpp` define a deterministic, untrained 6–8–1 model with 65 parameters. The hidden layer uses He uniform initialization and the scalar output uses Glorot uniform. Shared mathematical types are in `math_utils.h`. See [initialization documentation](docs/neural_network_initialization.md). Forward propagation and training are not implemented yet.

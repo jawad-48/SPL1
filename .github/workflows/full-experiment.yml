@@ -1,7 +1,7 @@
 name: Full METR-LA experiment
 on:
   push:
-    branches: [feature/full-dataset-baseline, feature/full-data-defaults, feature/full-routing-audit, feature/math-foundation]
+    branches: [feature/full-dataset-baseline, feature/full-data-defaults, feature/full-routing-audit, feature/math-foundation, feature/neural-initialization]
   workflow_dispatch:
 permissions:
   contents: read
@@ -35,3 +35,6 @@ jobs:
         run: ctest --test-dir build --output-on-failure
       - name: Mathematical unit test details
         run: ./build/test_math_utils
+
+      - name: Neural initialization test details
+        run: ./build/test_neural_network
