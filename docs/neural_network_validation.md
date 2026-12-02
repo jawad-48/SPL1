@@ -21,3 +21,78 @@ Five training samples x=-2,-1,0,1,2; y=2x+1; validation inputs -1.5,0.5,1.5. 1â€
 ## Complexity and limits
 
 For n train rows, m validation rows, d inputs, h hidden neurons, E executed epochs, time O(E(n+m)(hd+h)) plus initial/final evaluations, memory O((n+m)d+n+m+Bd+hd+h+E) excluding caller inputs. Only one best parameter snapshot stored per fit; candidate selection retains the best model and per-candidate reports, time sums candidate training times. No test-set tuning, no traffic neural accuracy or neural routing, no persistent checkpoint file, no hardware/Windows benchmark. The trainer cannot prove the caller's chronological provenance; the future traffic pipeline must enforce it. Early stopping can reduce overfitting but cannot guarantee test performance. Physical waypoint topology limitation unchanged.
+
+## Executed verification
+
+Implementation ed20cb8c65ea58e51b9f202bf94c05f879a684fe. Linux [full experiment 46938486550](https://github.com/jawad-48/SPL1/actions/runs/46938486550) and [regression 46938486262](https://github.com/jawad-48/SPL1/actions/runs/46938486262) succeeded, 19/19 CTest suites, 37/37 new validation checks, previous math/initialization/forward/backpropagation/training checks 46/31/49/42/54. All 143 finite-difference comparisons passed unchanged. No compiler warning/error lines observed. Task 15 synthetic histories matched exactly. Both full baseline reports reproduced byte-for-byte; full routing diagnostic text matched Task 15 exactly (10280 origins, 308400 checks, demo ETA 3.474 minutes and direct second-best waypoint). No neural traffic training or test-driven tuning.
+
+Actual standardized loss histories and candidate results:
+
+```text
+VALIDATION checkpoint epochs=8 updates=24 best_epoch=2 selected_epoch=2 reason=max_epochs initial_train=3.600955818405e+00 initial_val=1.181150797501e+00 executed_train=6.858949220476e-02 executed_val=3.016347453999e-01 selected_train=6.250474272129e-01 selected_val=4.124699964229e-33
+VAL_HISTORY checkpoint epoch=0 train=3.600955818405e+00 val=1.181150797501e+00
+VAL_HISTORY checkpoint epoch=1 train=1.838166436310e+00 val=3.157986913291e-01
+VAL_HISTORY checkpoint epoch=2 train=6.250474272129e-01 val=4.124699964229e-33
+VAL_HISTORY checkpoint epoch=3 train=3.715463260140e-01 val=3.327013860286e-02
+VAL_HISTORY checkpoint epoch=4 train=2.489278618124e-01 val=8.607761970311e-02
+VAL_HISTORY checkpoint epoch=5 train=1.711265075743e-01 val=1.463826673584e-01
+VAL_HISTORY checkpoint epoch=6 train=1.192186423959e-01 val=2.101287220916e-01
+VAL_HISTORY checkpoint epoch=7 train=8.770609211446e-02 val=2.656631270678e-01
+VAL_HISTORY checkpoint epoch=8 train=6.858949220476e-02 val=3.016347453999e-01
+VALIDATION early epochs=4 updates=12 best_epoch=2 selected_epoch=2 reason=early_stopping initial_train=3.600955818405e+00 initial_val=1.181150797501e+00 executed_train=2.489278618124e-01 executed_val=8.607761970311e-02 selected_train=6.250474272129e-01 selected_val=4.124699964229e-33
+VAL_HISTORY early epoch=0 train=3.600955818405e+00 val=1.181150797501e+00
+VAL_HISTORY early epoch=1 train=1.838166436310e+00 val=3.157986913291e-01
+VAL_HISTORY early epoch=2 train=6.250474272129e-01 val=4.124699964229e-33
+VAL_HISTORY early epoch=3 train=3.715463260140e-01 val=3.327013860286e-02
+VAL_HISTORY early epoch=4 train=2.489278618124e-01 val=8.607761970311e-02
+VALIDATION threshold epochs=3 updates=9 best_epoch=2 selected_epoch=2 reason=early_stopping initial_train=3.600955818405e+00 initial_val=1.181150797501e+00 executed_train=3.715463260140e-01 executed_val=3.327013860286e-02 selected_train=6.250474272129e-01 selected_val=4.124699964229e-33
+VAL_HISTORY threshold epoch=0 train=3.600955818405e+00 val=1.181150797501e+00
+VAL_HISTORY threshold epoch=1 train=1.838166436310e+00 val=3.157986913291e-01
+VAL_HISTORY threshold epoch=2 train=6.250474272129e-01 val=4.124699964229e-33
+VAL_HISTORY threshold epoch=3 train=3.715463260140e-01 val=3.327013860286e-02
+VALIDATION conflicting epochs=40 updates=120 best_epoch=1 selected_epoch=1 reason=max_epochs initial_train=3.600955818405e+00 initial_val=1.280653695649e+00 executed_train=3.324208485216e-03 executed_val=3.304007980516e+00 selected_train=1.838166436310e+00 selected_val=1.249870868724e+00
+VAL_HISTORY conflicting epoch=0 train=3.600955818405e+00 val=1.280653695649e+00
+VAL_HISTORY conflicting epoch=1 train=1.838166436310e+00 val=1.249870868724e+00
+VAL_HISTORY conflicting epoch=2 train=6.250474272129e-01 val=1.642221886327e+00
+VAL_HISTORY conflicting epoch=3 train=3.715463260140e-01 val=2.015524800243e+00
+VAL_HISTORY conflicting epoch=4 train=2.489278618124e-01 val=2.277030228305e+00
+VAL_HISTORY conflicting epoch=5 train=1.711265075743e-01 val=2.490586023388e+00
+VAL_HISTORY conflicting epoch=6 train=1.192186423959e-01 val=2.689264217412e+00
+VAL_HISTORY conflicting epoch=7 train=8.770609211446e-02 val=2.843832316676e+00
+VAL_HISTORY conflicting epoch=8 train=6.858949220476e-02 val=2.929678841802e+00
+VAL_HISTORY conflicting epoch=9 train=4.411139072059e-02 val=3.094762113870e+00
+VAL_HISTORY conflicting epoch=10 train=3.834118799522e-02 val=3.165886726803e+00
+VAL_HISTORY conflicting epoch=11 train=3.476665499836e-02 val=3.184060527943e+00
+VAL_HISTORY conflicting epoch=12 train=3.172621236854e-02 val=3.197982332801e+00
+VAL_HISTORY conflicting epoch=13 train=2.794736943562e-02 val=3.223842398058e+00
+VAL_HISTORY conflicting epoch=14 train=2.546599234879e-02 val=3.216748136033e+00
+VAL_HISTORY conflicting epoch=15 train=2.345489711895e-02 val=3.222001551137e+00
+VAL_HISTORY conflicting epoch=16 train=2.166019093854e-02 val=3.204625962476e+00
+VAL_HISTORY conflicting epoch=17 train=1.952217576081e-02 val=3.246645132823e+00
+VAL_HISTORY conflicting epoch=18 train=1.761638554586e-02 val=3.301912272535e+00
+VAL_HISTORY conflicting epoch=19 train=1.655517599900e-02 val=3.278194851261e+00
+VAL_HISTORY conflicting epoch=20 train=1.515106666969e-02 val=3.302420516691e+00
+VAL_HISTORY conflicting epoch=21 train=1.428955854124e-02 val=3.278388633099e+00
+VAL_HISTORY conflicting epoch=22 train=1.245789280612e-02 val=3.294023182433e+00
+VAL_HISTORY conflicting epoch=23 train=1.113978858671e-02 val=3.294053656058e+00
+VAL_HISTORY conflicting epoch=24 train=9.958895863197e-03 val=3.291073889565e+00
+VAL_HISTORY conflicting epoch=25 train=9.270262947358e-03 val=3.284227876082e+00
+VAL_HISTORY conflicting epoch=26 train=8.723771349598e-03 val=3.273497482889e+00
+VAL_HISTORY conflicting epoch=27 train=7.980134316646e-03 val=3.305462704467e+00
+VAL_HISTORY conflicting epoch=28 train=7.629476539269e-03 val=3.320616751484e+00
+VAL_HISTORY conflicting epoch=29 train=7.281865061550e-03 val=3.337422090005e+00
+VAL_HISTORY conflicting epoch=30 train=6.746947384733e-03 val=3.328609563885e+00
+VAL_HISTORY conflicting epoch=31 train=6.093832296422e-03 val=3.306820769781e+00
+VAL_HISTORY conflicting epoch=32 train=5.694885098580e-03 val=3.286852902750e+00
+VAL_HISTORY conflicting epoch=33 train=5.196894305958e-03 val=3.286485670484e+00
+VAL_HISTORY conflicting epoch=34 train=4.893715836445e-03 val=3.305805967789e+00
+VAL_HISTORY conflicting epoch=35 train=4.630585562490e-03 val=3.293411391952e+00
+VAL_HISTORY conflicting epoch=36 train=4.484965502571e-03 val=3.311541239290e+00
+VAL_HISTORY conflicting epoch=37 train=4.028156485153e-03 val=3.305627213920e+00
+VAL_HISTORY conflicting epoch=38 train=3.711224243617e-03 val=3.299387412078e+00
+VAL_HISTORY conflicting epoch=39 train=3.434373258317e-03 val=3.293028144490e+00
+VAL_HISTORY conflicting epoch=40 train=3.324208485216e-03 val=3.304007980516e+00
+CANDIDATES selected=0 val0=4.124699964229e-33 val1=7.863495713154e-02 val2=4.124699964229e-33
+```
+
+The checkpoint fixture restores epoch 2 exactly (all four arrays agree with a separate two-epoch fit); patience two terminates at epoch 4, and a deliberately huge minImprovement terminates at epoch 3 while preserving the strict epoch-2 minimum. Fixed conflicting validation labels give best epoch 1 and validation deterioration despite lower training loss. This is a controlled distribution-shift illustration, not evidence of natural traffic overfitting. All synthetic validation results are selection diagnostics, not test accuracy. Candidate 0 wins the tie with candidate 2; candidate 3 fails numerically and is recorded. The new cutoff is an audited requirement for subsequent shared traffic evaluation, not an already executed revised traffic experiment.

@@ -104,3 +104,7 @@ Neural gradient updates and synthetic training at fdc59dcb015c2843e9c719070c61a5
 ## Task 16 scope
 
 Validation-aware training, early stopping, in-memory checkpointing and predefined validation-only candidates. Preserve legacy reports; future neural comparisons require test-origin cutoff at validationEnd-1. See neural_network_validation.md.
+
+## Task 16 verification checkpoint
+
+Validation and early stopping at ed20cb8c65ea58e51b9f202bf94c05f879a684fe passed full 46938486550 and regression 46938486262: 19 suites, 37 new checks, unchanged baseline and routing reports and 143 gradient comparisons. Synthetic best epoch restored exactly; see neural_network_validation.md for actual histories and chronological leakage audit. Task 17 strengthens numerical, lifecycle and chronological correctness before any traffic neural fit. Tasks 18–19 must use test-origin cutoff validationEnd-1 and identical eligible rows for all models.
