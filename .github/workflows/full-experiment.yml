@@ -1,7 +1,7 @@
 name: Full METR-LA experiment
 on:
   push:
-    branches: [feature/full-dataset-baseline, feature/full-data-defaults, feature/full-routing-audit, feature/math-foundation, feature/neural-initialization]
+    branches: [feature/full-dataset-baseline, feature/full-data-defaults, feature/full-routing-audit, feature/math-foundation, feature/neural-initialization, feature/neural-forward]
   workflow_dispatch:
 permissions:
   contents: read
@@ -38,3 +38,6 @@ jobs:
 
       - name: Neural initialization test details
         run: ./build/test_neural_network
+
+      - name: Neural forward test details
+        run: ./build/test_neural_forward

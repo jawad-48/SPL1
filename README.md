@@ -211,4 +211,8 @@ The C++17 mathematical utilities and training-only Standardizer are in `src/math
 
 ## Neural Network structure (Task 12)
 
-`src/neural_network.h` and `.cpp` define a deterministic, untrained 6–8–1 model with 65 parameters. The hidden layer uses He uniform initialization and the scalar output uses Glorot uniform. Shared mathematical types are in `math_utils.h`. See [initialization documentation](docs/neural_network_initialization.md). Forward propagation and training are not implemented yet.
+`src/neural_network.h` and `.cpp` define a deterministic, untrained 6–8–1 model with 65 parameters. The hidden layer uses He uniform initialization and the scalar output uses Glorot uniform. Shared mathematical types are in `math_utils.h`. See [initialization documentation](docs/neural_network_initialization.md). Forward propagation is implemented in Task 13; training is not implemented yet.
+
+## Neural forward pass (Task 13)
+
+`NeuralNetwork::forward` accepts standardized features and returns hidden preactivations, ReLU activations and a linear scalar prediction. `predictRaw` uses an externally fitted shared Standardizer without refitting. The network remains untrained and is not used by production routing. See [forward-pass documentation](docs/neural_network_forward.md).

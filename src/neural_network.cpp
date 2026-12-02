@@ -55,4 +55,54 @@ size_t NeuralNetwork::parameterCount() const {
     return count;
 }
 
+
+double relu(double value) {
+    if (!isfinite(value)) throw invalid_argument("ReLU input must be finite");
+    return value > 0 ? value : 0.0;
+}
+
+Vector relu(const Vector& values) {
+    validateVector(values);
+    Vector result(values.size());
+    for (size_t i = 0; i < values.size(); ++i)
+        result[i] = relu(values[i]);
+    return result;
+}
+
+void NeuralNetwork::setParameters(NeuralParameters parameters) {
+    const size_t inputs = config_.inputSize;
+    const size_t hidden = config_.hiddenSize;
+
+    // Check every array before replacing the existing parameters.
+    if (matrixColumns(parameters.W1) != inputs || parameters.W1.size() != hidden ||
+        matrixColumns(parameters.W2) != hidden || parameters.W2.size() != 1 ||
+        parameters.b1.size() != hidden || parameters.b2.size() != 1)
+        throw invalid_argument("neural parameter dimensions do not match architecture");
+
+    validateVector(parameters.b1);
+    validateVector(parameters.b2);
+    parameters_ = move(parameters);
+}
+
+ForwardResult NeuralNetwork::forward(const Vector& standardizedInput) const {
+    if (standardizedInput.size() != static_cast<size_t>(config_.inputSize))
+        throw invalid_argument("neural input has the wrong length");
+
+    ForwardResult result;
+
+    // Hidden layer: z1 = W1*x + b1, followed by a1 = ReLU(z1).
+    result.z1 = add(matrixVector(parameters_.W1, standardizedInput), parameters_.b1);
+    result.a1 = relu(result.z1);
+
+    // Output layer is linear: no ReLU and no clipping.
+    Vector output = add(matrixVector(parameters_.W2, result.a1), parameters_.b2);
+    result.prediction = output[0];
+    return result;
+}
+
+double NeuralNetwork::predictRaw(const Vector& rawInput, const Standardizer& scaler) const {
+    Vector standardizedInput = scaler.scaleFeatures(rawInput);
+    return scaler.inverseTarget(forward(standardizedInput).prediction);
+}
+
 }  // namespace baseline

@@ -76,3 +76,7 @@ Implement the neural parameter structure and deterministic initialization only, 
 ## Task 12 verification checkpoint
 
 Neural structure and deterministic initialization at fe3063d1f9103abef4b58f301248c52f5ea130dc passed both Linux workflows (46897026760, 46897026693), all 15 suites, 31 initialization and 46 mathematics checks. Existing baseline reports unchanged. See neural_network_initialization.md. Task 13 is ReLU and forward propagation only.
+
+## Task 13 scope
+
+Implement ReLU, a validated parameter replacement interface and forward propagation in neural_core. Use the shared training-only scaler for optional raw-unit inference. No training, loss or backpropagation. See neural_network_forward.md.
