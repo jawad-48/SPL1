@@ -17,7 +17,7 @@ target_link_libraries(neural_core PUBLIC math_core)
 
 add_library(baseline STATIC
     src/traffic_data.cpp src/features.cpp src/metrics.cpp
-    src/linear_regression.cpp src/baseline_pipeline.cpp src/baseline_report.cpp)
+    src/linear_regression.cpp src/baseline_pipeline.cpp src/baseline_report.cpp src/sample_partitions.cpp)
 target_link_libraries(baseline PUBLIC math_core)
 add_library(routing_core STATIC
     src/graph.cpp src/speed_forecaster.cpp src/travel_time_graph.cpp
@@ -52,6 +52,7 @@ add_spl_test(test_neural_forward neural_core)
 add_spl_test(test_neural_backpropagation neural_core)
 add_spl_test(test_neural_training neural_core)
 add_spl_test(test_neural_validation neural_core)
+add_spl_test(test_sample_partitions baseline)
 add_spl_test(test_baseline_end_to_end baseline)
 add_spl_test(test_graph routing_core)
 add_spl_test(test_travel_time routing_core)
@@ -91,3 +92,6 @@ add_custom_target(setup_full_data
     VERBATIM)
 
 add_executable(sensor_topology_audit tools/sensor_topology_audit.cpp)
+
+add_executable(eligibility_audit tools/eligibility_audit.cpp)
+target_link_libraries(eligibility_audit PRIVATE baseline)

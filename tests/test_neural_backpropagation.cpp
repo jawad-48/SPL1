@@ -200,5 +200,57 @@ int main() {
     report("default_batch",averaged);
     expect("all 65 default batch gradients agree", averaged.passed && averaged.count == 65);
 
+    // Additional deterministic configurations; keep the original 143 checks.
+    NeuralNetwork smallValues({2,2,7});
+    auto p = smallValues.parameters();
+    p.b1 = {0.5,-0.5};
+    smallValues.setParameters(p);
+    const auto tiny = gradientCheck(smallValues,{{1e-8,-2e-8},{-3e-8,4e-8}},
+                                    {1e-8,-1e-8},true);
+    report("tiny_batch",tiny);
+    expect("all 9 tiny-input gradients agree",tiny.passed && tiny.count==9);
+
+    NeuralNetwork moderate({3,4,17});
+    p = moderate.parameters();
+    // Fixed mixed activation states well away from zero, moderate finite inputs.
+    p.b1 = {30,-30,30,-30};
+    // Reduce output scale so absolute finite-difference tolerance remains meaningful.
+    for (double& w : p.W2[0]) w *= 0.01;
+    moderate.setParameters(p);
+    const auto med = gradientCheck(moderate,{{8,-5,3},{-6,7,-4},{4,2,-8},{-3,-4,6}},
+                                   {0.2,-0.1,0.4,0.0},true);
+    report("moderate_batch",med);
+    expect("all 21 moderate-input gradients agree",med.passed && med.count==21);
+
+    Standardizer scaler;
+    Matrix raw={{1,7,2},{2,7,4},{3,7,6}};
+    Vector rawTargets={5,5,5};
+    scaler.fit(raw,rawTargets);
+    Matrix scaled;
+    Vector targets;
+    for (size_t i=0;i<raw.size();++i) {
+        scaled.push_back(scaler.scaleFeatures(raw[i]));
+        targets.push_back(scaler.scaleTarget(rawTargets[i]));
+    }
+    NeuralNetwork constant({3,5,123});
+    p=constant.parameters();
+    p.b1={5,-5,5,-5,5};
+    constant.setParameters(p);
+    const auto constCheck=gradientCheck(constant,scaled,targets,true);
+    report("constant_feature_target",constCheck);
+    expect("all 26 constant-feature gradients agree",constCheck.passed && constCheck.count==26);
+    const auto cg=constant.batchLossAndGradients(scaled,targets).gradients;
+    bool zeroColumn=true;
+    for (const auto& row:cg.dW1) if(row[1]!=0) zeroColumn=false;
+    expect("constant standardized feature has zero incoming gradient",zeroColumn);
+
+    NeuralNetwork narrow({1,1,999});
+    p=narrow.parameters();
+    p.b1={-3};
+    narrow.setParameters(p);
+    const auto inactiveCheck=gradientCheck(narrow,{{0.2},{0.4},{-0.1},{0.3},{0.5}},
+                                            {1,2,3,4,5},true);
+    report("inactive_batch",inactiveCheck);
+    expect("all 4 inactive-network gradients agree",inactiveCheck.passed && inactiveCheck.count==4);
     return tu::summary();
 }

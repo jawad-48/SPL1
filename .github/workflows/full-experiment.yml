@@ -1,7 +1,7 @@
 name: Full METR-LA experiment
 on:
   push:
-    branches: [feature/full-dataset-baseline, feature/full-data-defaults, feature/full-routing-audit, feature/math-foundation, feature/neural-initialization, feature/neural-forward, feature/neural-backpropagation, feature/neural-training, feature/neural-validation]
+    branches: [feature/full-dataset-baseline, feature/full-data-defaults, feature/full-routing-audit, feature/math-foundation, feature/neural-initialization, feature/neural-forward, feature/neural-backpropagation, feature/neural-training, feature/neural-validation, feature/neural-correctness]
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,6 +19,8 @@ jobs:
         run: |
           cmake --build build --target setup_full_data
           git diff --exit-code -- data/
+      - name: Audit shared full-dataset sample eligibility
+        run: ./build/eligibility_audit
       - name: Evaluate full dataset
         run: |
           ./build/linear_baseline --report build/full15.txt
@@ -50,3 +52,6 @@ jobs:
 
       - name: Neural validation and checkpoint details
         run: ./build/test_neural_validation
+
+      - name: Chronological eligibility test details
+        run: ./build/test_sample_partitions

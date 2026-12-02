@@ -228,3 +228,7 @@ The C++17 mathematical utilities and training-only Standardizer are in `src/math
 ## Neural validation (Task 16)
 
 The optional validation overload of `NeuralRegressor::fit` uses training-only scaling, validation MSE, patience and best-epoch restoration. `selectNeuralCandidate` compares predefined candidates on the same validation rows. See [validation and chronological audit](docs/neural_network_validation.md). No traffic neural training or routing change yet.
+
+## Shared chronological evaluation (Task 17)
+
+`partitionSamples` in `src/sample_partitions.h` is the shared target and origin eligibility policy for future neural/LR/persistence comparisons. `eligibility_audit` defaults to the verified 119-day data and reports counts only. Original baseline reports are unchanged. See [correctness and frozen experimental protocol](docs/neural_network_correctness.md).

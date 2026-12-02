@@ -108,3 +108,7 @@ Validation-aware training, early stopping, in-memory checkpointing and predefine
 ## Task 16 verification checkpoint
 
 Validation and early stopping at ed20cb8c65ea58e51b9f202bf94c05f879a684fe passed full 46938486550 and regression 46938486262: 19 suites, 37 new checks, unchanged baseline and routing reports and 143 gradient comparisons. Synthetic best epoch restored exactly; see neural_network_validation.md for actual histories and chronological leakage audit. Task 17 strengthens numerical, lifecycle and chronological correctness before any traffic neural fit. Tasks 18–19 must use test-origin cutoff validationEnd-1 and identical eligible rows for all models.
+
+## Task 17 scope
+
+Shared chronological sample eligibility, extended finite differences and lifecycle tests, full-data eligibility audit, and predefined Task 18–19 candidate protocol. No neural traffic training or changes to production routing. See neural_network_correctness.md.

@@ -121,6 +121,17 @@ int main() {
     expect("minimum meaningful improvement counts patience separately",threshold.epochsCompleted==3 &&
            threshold.bestEpoch==2 && threshold.selectedEpoch==2 && threshold.termination=="early_stopping");
     expect("small improvement still saved as strict best",same(model.network().parameters(),epochTwo.network().parameters()));
+    // First improvement is <0.9, but cumulative improvement at epoch 2
+    // exceeds 0.9. Patience must reset at epoch 2 and stop at epoch 4.
+    auto cumulative=model.fit(X,y,VX,vy,opt,{2,0.9});
+    expect("cumulative small improvements reset patience",cumulative.success &&
+           cumulative.epochsCompleted==4 && cumulative.selectedEpoch==2 &&
+           cumulative.initialValidationMse-cumulative.validationHistory[1]<0.9 &&
+           cumulative.validationHistory[1]-cumulative.validationHistory[2]<0.9 &&
+           cumulative.initialValidationMse-cumulative.validationHistory[2]>=0.9);
+    expect("cumulative checkpoint matches independent reference",
+           same(model.network().parameters(),epochTwo.network().parameters()));
+    printReport("cumulative",cumulative);
     printReport("early",early);
     printReport("threshold",threshold);
 
@@ -182,5 +193,21 @@ int main() {
     expect("empty candidate list rejected",rejects<invalid_argument>([&]{selectNeuralCandidate(X,y,VX,vy,{});}));
     cout << "CANDIDATES selected=" << selection.selectedIndex << " val0=" << selection.reports[0].finalValidationMse
          << " val1=" << selection.reports[1].finalValidationMse << " val2=" << selection.reports[2].finalValidationMse << "\n";
+    // A constant feature/target with changing validation statistics must not
+    // affect scaling; exercise repeated fitting and raw inference.
+    NeuralRegressor mixed({2,4,17});
+    auto fit=mixed.fit({{1,7},{2,7},{3,7}},{9,9,9},
+                       {{100,99},{200,99}},{9,9},opt,{0,0});
+    expect("constant feature and target fit with validation",fit.success &&
+           mixed.scaler().featureStd[1]==1 && mixed.scaler().targetStd==1 &&
+           near(mixed.scaler().featureMean[0],2) && mixed.scaler().featureMean[1]==7 &&
+           mixed.scaler().targetMean==9 && isfinite(mixed.predict({2,7})));
+    auto snapshot=mixed.network().parameters();
+    double raw=mixed.predict({2,7});
+    auto repeat=mixed.fit({{1,7},{2,7},{3,7}},{9,9,9},
+                          {{100,99},{200,99}},{9,9},opt,{0,0});
+    expect("constant-feature validation refit deterministic",repeat.success &&
+           repeat.validationHistory==fit.validationHistory && same(snapshot,mixed.network().parameters()) &&
+           raw==mixed.predict({2,7}));
     return tu::summary();
 }
