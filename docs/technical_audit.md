@@ -124,3 +124,7 @@ Full 119-day neural training, fixed validation-only candidate selection, exact m
 ## Task 18 implementation verification checkpoint
 
 Full neural experiment 9fe3fea8f79a4c6ff0cdc8d69daa659b0e264ca8 passed 46951946924 and 46951946959: 36 successful fits, 12 selected checkpoints, 21 suites, 27 new checkpoint checks, 203 preserved gradient comparisons. Validation counts 28206/28098, all 56304 reload predictions exactly equal. Pooled neural validation MAE/RMSE 3.6223/5.9558 (15m), 4.4301/7.1411 (30m), mph. Original LR and routing reports unchanged. Models and histories frozen under models/metr_la_v1; final revision must reproduce them exactly before main integration. Task 19 evaluates the frozen checkpoints; no neural test scoring performed in Task 18.
+
+## Task 19 scope
+
+Evaluate the unchanged Task 18 checkpoints, persistence and original LR under shared chronology. Preserve old reports and routing. See forecasting_model_comparison.md. Task 20 introduces unified window inference only after verification.

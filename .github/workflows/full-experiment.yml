@@ -1,7 +1,7 @@
 name: Full METR-LA experiment
 on:
   push:
-    branches: [feature/full-dataset-baseline, feature/full-data-defaults, feature/full-routing-audit, feature/math-foundation, feature/neural-initialization, feature/neural-forward, feature/neural-backpropagation, feature/neural-training, feature/neural-validation, feature/neural-correctness, feature/neural-full-training]
+    branches: [feature/full-dataset-baseline, feature/full-data-defaults, feature/full-routing-audit, feature/math-foundation, feature/neural-initialization, feature/neural-forward, feature/neural-backpropagation, feature/neural-training, feature/neural-validation, feature/neural-correctness, feature/neural-full-training, feature/forecast-comparison]
   workflow_dispatch:
 permissions:
   contents: read
@@ -27,6 +27,17 @@ jobs:
           if [ -d models/metr_la_v1 ]; then
             diff -ru models/metr_la_v1 build/neural_models
           fi
+      - name: Evaluate frozen neural checkpoints against shared baselines
+        run: |
+          ./build/forecast_comparison build/comparison
+          (cd build/comparison && sha256sum predictions.csv > predictions.sha256)
+          cat build/comparison/predictions.sha256
+          if [ -d reports/comparison_v1 ]; then
+            for report in metrics.csv conditions.csv examples.csv counts.csv predictions.sha256; do
+              diff -u "reports/comparison_v1/$report" "build/comparison/$report"
+            done
+          fi
+          git diff --exit-code -- models/metr_la_v1 docs/full_baseline_report_15min.txt docs/full_baseline_report_30min.txt
       - name: Evaluate full dataset
         run: |
           ./build/linear_baseline --report build/full15.txt
@@ -69,4 +80,13 @@ jobs:
         with:
           name: neural-validation-models
           path: build/neural_models
+          if-no-files-found: error
+
+      - name: Comparative evaluation test details
+        run: ./build/test_forecast_comparison
+      - name: Preserve comparison reports and every prediction
+        uses: actions/upload-artifact@v4
+        with:
+          name: forecasting-comparison
+          path: build/comparison
           if-no-files-found: error

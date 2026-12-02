@@ -236,3 +236,7 @@ The optional validation overload of `NeuralRegressor::fit` uses training-only sc
 ## Full neural training (Task 18)
 
 After `cmake --build build --target setup_full_data`, run `./build/neural_full_training build/neural_models`. This trains the predefined Task 17 candidates for six sensors and two horizons, saves selected models and validation-only CSV reports. No neural test scoring or routing changes. See [training and checkpoint protocol](docs/neural_network_full_training.md). The runner accepts an output directory, not a sample data path.
+
+## Fair forecasting comparison (Task 19)
+
+After checksum-verified `setup_full_data`, run `./build/forecast_comparison build/comparison` from the repository root. Uses the frozen Task 18 checkpoints, fits the original LR only on the shared training rows, and scores persistence, LR and NN on exactly the same validation/test rows. Reports include every prediction, metrics, traffic conditions, examples, and separate timing data. No routing integration yet. See [comparison protocol](docs/forecasting_model_comparison.md).
