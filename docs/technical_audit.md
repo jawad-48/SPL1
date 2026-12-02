@@ -88,3 +88,7 @@ Checked ReLU and forward propagation at fbb30dda9c38434ad812e8416eba7314b679a603
 ## Task 14 scope
 
 Implement full MSE and analytical single-sample/batch gradients, and independently check every parameter using central finite differences. No parameter updates or training. See neural_network_backpropagation.md.
+
+## Task 14 verification checkpoint
+
+Full MSE and backpropagation implementation 80748fcf1f712896fbc93c9950a31ce360902cc7 passed Linux workflows 46900788171 and 46900788182, all 17 suites, 42 new checks and 143 parameter-wise finite differences (max error 2.096669504681e-09, tolerance 1e-6). Full baseline reports and route diagnostics unchanged. See neural_network_backpropagation.md. Task 15 introduces parameter updates and training on synthetic fixtures; validation and full neural traffic evaluation follow in later tasks.
