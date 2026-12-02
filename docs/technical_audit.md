@@ -64,3 +64,7 @@ Each task is a proposed meaningful change, not a commitment to an artificial com
 Repository tree and branch listing inspected. Production source files and headers retrieved (empty main.cpp identified in tree); all 11 test executables and 2 test headers retrieved and coverage inspected; all eight offline tool files retrieved and key functions inspected. README, data README, data quality report, baseline reports, baseline/routing documentation and gitignore inspected. Large raw CSVs, binary PDFs/PPTX/archives/bundle in repository were not independently opened; supplied project documents informed requirements. No compiler execution or benchmarking performed. Some files were inspected through selected sections rather than line-by-line; findings are preliminary until reproducible tests and deeper targeted reviews. No confirmed critical bug asserted.
 
 Next: Task 02, establish repeatable build and test baseline before any behavior-changing refactoring. Full-data evaluation requires the local dataset. GUI technology requires approval.
+
+## Task 11 verification checkpoint
+
+Shared math utilities and Standardizer implemented on 661cfb27e88535e6975f637be95185134203e36a; both Linux verification workflows passed (46890250898, 46890250959), 14 suites and 46 mathematical checks, unchanged baseline reports. See mathematical_foundation.md. Task 12 is neural parameter structure and deterministic initialization only, not forward propagation or training.
