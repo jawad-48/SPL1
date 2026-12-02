@@ -72,3 +72,7 @@ Shared math utilities and Standardizer implemented on 661cfb27e88535e6975f637be9
 ## Task 12 scope
 
 Implement the neural parameter structure and deterministic initialization only, using shared math_core. Forward propagation is Task 13. No change to the full METR-LA data, baseline or waypoint model is intended; see neural_network_initialization.md for verification.
+
+## Task 12 verification checkpoint
+
+Neural structure and deterministic initialization at fe3063d1f9103abef4b58f301248c52f5ea130dc passed both Linux workflows (46897026760, 46897026693), all 15 suites, 31 initialization and 46 mathematics checks. Existing baseline reports unchanged. See neural_network_initialization.md. Task 13 is ReLU and forward propagation only.

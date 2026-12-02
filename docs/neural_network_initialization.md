@@ -34,3 +34,7 @@ Initialization takes O(hd+h) time and stored parameters; parameterCount walks th
 ## Verification procedure
 
 Build via CMake; run ctest --test-dir build --output-on-failure and build/test_neural_network. Structural checks use exact known dimensions and parameter counts, bounds, seed reproducibility, invalid input and reset behavior. A fixed 512-seed pooled sample checks approximate distribution mean and variance, not single-layer exact sample statistics. Full experiment verifies both existing 119-day baseline reports, routing diagnostics and all regression suites. Actual execution evidence is to be recorded after CI.
+
+## Executed verification
+
+Implementation fe3063d1f9103abef4b58f301248c52f5ea130dc. Linux [regression workflow 46897026760](https://github.com/jawad-48/SPL1/actions/runs/46897026760) and [full experiment 46897026693](https://github.com/jawad-48/SPL1/actions/runs/46897026693) completed successfully. All 15 CTest suites passed in both runs; 31 neural initialization checks and 46 math checks passed, zero failures. No compiler warning or error lines were observed. Both full baseline reports matched their reference text exactly (15-minute test LR MAE/RMSE 3.9172/6.3416 mph, 30-minute 4.8031/7.6743 mph). The full historical routing diagnostic matched the Task 11 report exactly, 10280 origins and 308400 independent comparisons; default demo ETA 3.474 minutes and second-best waypoint sequence R2->R3. No neural training or dataset-level neural accuracy measured.
