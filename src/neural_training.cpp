@@ -45,7 +45,7 @@ void applyGradient(NeuralNetwork& net, const NeuralGradients& gradient, double l
 
 NeuralRegressor::NeuralRegressor(const NeuralConfig& config) : network_(config) {}
 
-static double trainingMse(const NeuralNetwork& net, const Matrix& X, const Vector& y) {
+static double datasetMse(const NeuralNetwork& net, const Matrix& X, const Vector& y) {
     Vector predictions;
     predictions.reserve(X.size());
     for (const Vector& x : X) predictions.push_back(net.forward(x).prediction);
@@ -73,52 +73,132 @@ static void trainEpoch(NeuralNetwork& net, const Matrix& X, const Vector& y,
     }
 }
 
+static void validateRows(const Matrix& X, const Vector& y, size_t width) {
+    if (matrixColumns(X) != width)
+        throw invalid_argument("feature width does not match network");
+    validateVector(y);
+    if (X.size() != y.size()) throw invalid_argument("one target per row required");
+}
+
+static void standardizeRows(const Matrix& rawX, const Vector& rawY,
+                            const Standardizer& scaler, Matrix& X, Vector& y) {
+    X.reserve(rawX.size());
+    y.reserve(rawY.size());
+    for (size_t i = 0; i < rawX.size(); ++i) {
+        X.push_back(scaler.scaleFeatures(rawX[i]));
+        y.push_back(scaler.scaleTarget(rawY[i]));
+    }
+}
+
+// Best checkpoint and patience are separate: keep every strict improvement,
+// but reset patience only for a meaningful cumulative improvement.
+struct ValidationTracker {
+    NeuralParameters best;
+    double anchor = 0;
+    int stale = 0;
+
+    void observe(const NeuralNetwork& net, double loss, int epoch,
+                 NeuralTrainingReport& report, double minImprovement) {
+        if (epoch == 0 || loss < report.bestValidationMse) {
+            best = net.parameters();
+            report.bestValidationMse = loss;
+            report.bestEpoch = epoch;
+        }
+        if (epoch == 0 || (loss < anchor && anchor - loss >= minImprovement)) {
+            anchor = loss;
+            stale = 0;
+        } else {
+            ++stale;
+        }
+    }
+};
+
 NeuralTrainingReport NeuralRegressor::fit(const Matrix& rawX, const Vector& rawY,
-                                          const NeuralTrainingOptions& options) {
+                                         const NeuralTrainingOptions& options) {
+    return fitImpl(rawX, rawY, {}, {}, options, {}, false);
+}
+
+NeuralTrainingReport NeuralRegressor::fit(const Matrix& rawX, const Vector& rawY,
+                                         const Matrix& validationX, const Vector& validationY,
+                                         const NeuralTrainingOptions& options,
+                                         const NeuralValidationOptions& validation) {
+    return fitImpl(rawX, rawY, validationX, validationY, options, validation, true);
+}
+
+NeuralTrainingReport NeuralRegressor::fitImpl(const Matrix& rawX, const Vector& rawY,
+                                             const Matrix& validationX, const Vector& validationY,
+                                             const NeuralTrainingOptions& options,
+                                             const NeuralValidationOptions& validation,
+                                             bool useValidation) {
     validateRate(options.learningRate);
     if (options.maxEpochs <= 0 || options.batchSize <= 0)
         throw invalid_argument("epochs and batch size must be positive");
-    if (matrixColumns(rawX) != static_cast<size_t>(network_.config().inputSize))
-        throw invalid_argument("training feature width does not match network");
-    validateVector(rawY);
-    if (rawX.size() != rawY.size()) throw invalid_argument("one target per training row required");
+    const size_t width = network_.config().inputSize;
+    validateRows(rawX, rawY, width);
+    if (useValidation) {
+        validateRows(validationX, validationY, width);
+        if (validation.patience < 0 || !isfinite(validation.minImprovement) ||
+            validation.minImprovement < 0)
+            throw invalid_argument("invalid early stopping options");
+    }
     size_t batchSize = min(rawX.size(), static_cast<size_t>(options.batchSize));
     size_t updatesPerEpoch = 1 + (rawX.size() - 1) / batchSize;
     if (updatesPerEpoch > numeric_limits<size_t>::max() / static_cast<size_t>(options.maxEpochs))
         throw invalid_argument("training update count would overflow");
 
     NeuralTrainingReport report;
-    // Train local objects; a failed fit never publishes a partial model or scaler.
     NeuralNetwork candidate(network_.config());
     Standardizer candidateScaler;
     try {
         candidateScaler.fit(rawX, rawY);
-        Matrix X;
-        Vector y;
-        X.reserve(rawX.size());
-        y.reserve(rawY.size());
-        for (size_t i = 0; i < rawX.size(); ++i) {
-            X.push_back(candidateScaler.scaleFeatures(rawX[i]));
-            y.push_back(candidateScaler.scaleTarget(rawY[i]));
-        }
-        report.initialMse = trainingMse(candidate, X, y);
-        report.finalMse = report.initialMse;
-        report.lossHistory.push_back(report.initialMse);
+        Matrix X, VX;
+        Vector y, vy;
+        standardizeRows(rawX, rawY, candidateScaler, X, y);
+        if (useValidation)
+            standardizeRows(validationX, validationY, candidateScaler, VX, vy);
 
+        ValidationTracker tracker;
         vector<size_t> order(X.size());
         iota(order.begin(), order.end(), size_t(0));
         mt19937 generator(options.shuffleSeed);
-        for (int epoch = 0; epoch < options.maxEpochs; ++epoch) {
-            if (options.shuffle) shuffle(order.begin(), order.end(), generator);
-            trainEpoch(candidate, X, y, order, batchSize, options.learningRate, report);
-            // Measure all samples with the SAME post-epoch parameter state.
-            double loss = trainingMse(candidate, X, y);
+        report.termination = "max_epochs";
+
+        // Index zero evaluates initialization; later indices are post-epoch.
+        for (int epoch = 0;; ++epoch) {
+            if (epoch > 0) {
+                if (options.shuffle) shuffle(order.begin(), order.end(), generator);
+                trainEpoch(candidate, X, y, order, batchSize, options.learningRate, report);
+            }
+            double loss = datasetMse(candidate, X, y);
+            double valLoss = 0;
+            if (useValidation) valLoss = datasetMse(candidate, VX, vy);
+
             report.lossHistory.push_back(loss);
             report.finalMse = loss;
-            ++report.epochsCompleted;
+            report.epochsCompleted = epoch;
+            if (epoch == 0) report.initialMse = loss;
+            if (useValidation) {
+                report.validationHistory.push_back(valLoss);
+                report.finalValidationMse = valLoss;
+                if (epoch == 0) report.initialValidationMse = valLoss;
+                tracker.observe(candidate, valLoss, epoch, report, validation.minImprovement);
+                if (validation.patience > 0 && tracker.stale >= validation.patience) {
+                    report.termination = "early_stopping";
+                    break;
+                }
+            }
+            if (epoch == options.maxEpochs) break;
         }
-        // Verify inverse scaling is finite on the training rows before publishing.
+
+        if (useValidation) {
+            candidate.setParameters(move(tracker.best));
+            report.finalMse = datasetMse(candidate, X, y);
+            report.finalValidationMse = datasetMse(candidate, VX, vy);
+        }
+        // Check raw-unit inference before publishing either fitted object.
         for (const Vector& x : X)
+            candidateScaler.inverseTarget(candidate.forward(x).prediction);
+        for (const Vector& x : VX)
             candidateScaler.inverseTarget(candidate.forward(x).prediction);
     } catch (const overflow_error& error) {
         report.termination = "numerical_failure";
@@ -130,8 +210,31 @@ NeuralTrainingReport NeuralRegressor::fit(const Matrix& rawX, const Vector& rawY
     scaler_ = move(candidateScaler);
     fitted_ = true;
     report.success = true;
-    report.termination = "max_epochs";
+    report.selectedEpoch = useValidation ? report.bestEpoch : report.epochsCompleted;
     return report;
+}
+
+NeuralSelectionResult selectNeuralCandidate(const Matrix& trainX, const Vector& trainY,
+                                            const Matrix& validationX, const Vector& validationY,
+                                            const vector<NeuralCandidate>& candidates) {
+    if (candidates.empty() || candidates.size() > static_cast<size_t>(numeric_limits<int>::max()))
+        throw invalid_argument("invalid candidate count");
+    NeuralSelectionResult result;
+    double best = numeric_limits<double>::infinity();
+    for (size_t i = 0; i < candidates.size(); ++i) {
+        const NeuralCandidate& config = candidates[i];
+        NeuralRegressor model(config.config);
+        NeuralTrainingReport report = model.fit(trainX, trainY, validationX, validationY,
+                                                config.training, config.validation);
+        // Strict comparison retains the first candidate on an exact tie.
+        if (report.success && report.finalValidationMse < best) {
+            best = report.finalValidationMse;
+            result.selectedIndex = static_cast<int>(i);
+            result.model = move(model);
+        }
+        result.reports.push_back(move(report));
+    }
+    return result;
 }
 
 const Standardizer& NeuralRegressor::scaler() const {

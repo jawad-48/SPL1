@@ -1,7 +1,7 @@
 name: Full METR-LA experiment
 on:
   push:
-    branches: [feature/full-dataset-baseline, feature/full-data-defaults, feature/full-routing-audit, feature/math-foundation, feature/neural-initialization, feature/neural-forward, feature/neural-backpropagation, feature/neural-training]
+    branches: [feature/full-dataset-baseline, feature/full-data-defaults, feature/full-routing-audit, feature/math-foundation, feature/neural-initialization, feature/neural-forward, feature/neural-backpropagation, feature/neural-training, feature/neural-validation]
   workflow_dispatch:
 permissions:
   contents: read
@@ -47,3 +47,6 @@ jobs:
 
       - name: Neural training and synthetic learning details
         run: ./build/test_neural_training
+
+      - name: Neural validation and checkpoint details
+        run: ./build/test_neural_validation

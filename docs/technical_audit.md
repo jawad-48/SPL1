@@ -100,3 +100,7 @@ Checked parameter updates and deterministic synthetic neural training, using sha
 ## Task 15 verification checkpoint
 
 Neural gradient updates and synthetic training at fdc59dcb015c2843e9c719070c61a5c5b4c6369d passed both Linux workflows 46935919666 and 46935919715, all 18 suites, 54 new checks. All 143 prior gradient comparisons passed; full baseline reports and route diagnostics unchanged. Initial two failing assertions were corrected for floating-point mean rounding without algorithm changes. See neural_network_training.md for actual synthetic loss history. Task 16 introduces validation-only selection and best-epoch checkpointing, without test-set tuning.
+
+## Task 16 scope
+
+Validation-aware training, early stopping, in-memory checkpointing and predefined validation-only candidates. Preserve legacy reports; future neural comparisons require test-origin cutoff at validationEnd-1. See neural_network_validation.md.

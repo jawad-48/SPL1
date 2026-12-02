@@ -224,3 +224,7 @@ The C++17 mathematical utilities and training-only Standardizer are in `src/math
 ## Neural training (Task 15)
 
 `src/neural_training.h` and `.cpp` implement checked Gradient Descent updates and a reusable NeuralRegressor that owns its training-only Standardizer. The deterministic mini-batch loop supports full-batch training and reports post-epoch MSE. Tests learn only synthetic fixtures; production forecasting and routing still use Linear Regression. See [training documentation](docs/neural_network_training.md).
+
+## Neural validation (Task 16)
+
+The optional validation overload of `NeuralRegressor::fit` uses training-only scaling, validation MSE, patience and best-epoch restoration. `selectNeuralCandidate` compares predefined candidates on the same validation rows. See [validation and chronological audit](docs/neural_network_validation.md). No traffic neural training or routing change yet.
