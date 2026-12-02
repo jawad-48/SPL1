@@ -112,3 +112,7 @@ Validation and early stopping at ed20cb8c65ea58e51b9f202bf94c05f879a684fe passed
 ## Task 17 scope
 
 Shared chronological sample eligibility, extended finite differences and lifecycle tests, full-data eligibility audit, and predefined Task 18–19 candidate protocol. No neural traffic training or changes to production routing. See neural_network_correctness.md.
+
+## Task 17 implementation verification checkpoint
+
+Original implementation 7b6fe3c29056b756b8fbe4326fabe9d8c947fe75 passed both Linux workflows 46948531984 and 46948531931, 20 CTest suites and 203 numerical gradient comparisons (max absolute error 2.865651715922e-09). Full stricter test eligibility: 27263 rows for 15 minutes, 27137 for 30 minutes, excluding an additional 12/30 measured sensor-target rows. Original baseline and routing outputs unchanged. See neural_network_correctness.md for per-sensor counts and the frozen candidate protocol. Subsequent strengthened audit requires final verification before integration. No Task 18 work started.

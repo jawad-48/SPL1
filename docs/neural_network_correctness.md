@@ -23,3 +23,43 @@ For N rows and d lags/H horizon, buildSamples time O(N(d+H)) and partition O(N) 
 ## Audit strengthening before execution
 
 The independent full-data reference now checks exact target/origin row identities, all six feature values, actual targets, persistence input and every disjoint exclusion count, not merely totals. Gradient logs additionally report maximum scale-normalized discrepancy |g_num-g_analytic|/max(1,|g_num|,|g_analytic|), a relative-style diagnostic robust near zero; the original absolute tolerance remains the sole gradient threshold. Synthetic partition tests also verify the exact retained imputed sample and invalid sensor/horizon rejection.
+
+## Executed verification of the original implementation
+
+Commit 7b6fe3c29056b756b8fbe4326fabe9d8c947fe75 passed Linux [regression 46948531984](https://github.com/jawad-48/SPL1/actions/runs/46948531984) and [full experiment 46948531931](https://github.com/jawad-48/SPL1/actions/runs/46948531931). All 20 CTest suites passed in both workflows. No compiler warning/error lines observed in either log. Math, initialization, forward, backpropagation, training, validation and partition suites reported 46/31/49/47/54/41/26 checks, respectively (294 total, zero failed). All 203 numerical comparisons passed, including all original 143. Actual maximum absolute discrepancy 2.865651715922e-09, with unchanged epsilon=1e-6 and tolerance=1e-6. Both full baseline report diffs were empty. Full route diagnostics matched Task 16 final run 46940672744 exactly (10280 origins, 308400 checks; default demo ETA 3.474 min and direct second-best waypoint). Full-data setup verified the same 119 days and six sensors. No traffic neural fit or test scoring.
+
+Actual gradient evidence:
+
+```text
+GRADIENT_CHECK small_single count=13 max_abs_error=2.096669504681e-09 epsilon=1e-6 tolerance=1e-6 away_from_kinks=1
+GRADIENT_CHECK default_single count=65 max_abs_error=2.857598185857e-11 epsilon=1e-6 tolerance=1e-6 away_from_kinks=1
+GRADIENT_CHECK default_batch count=65 max_abs_error=1.287611683942e-11 epsilon=1e-6 tolerance=1e-6 away_from_kinks=1
+GRADIENT_CHECK tiny_batch count=9 max_abs_error=7.241304869899e-12 epsilon=1e-6 tolerance=1e-6 away_from_kinks=1
+GRADIENT_CHECK moderate_batch count=21 max_abs_error=3.424016625786e-11 epsilon=1e-6 tolerance=1e-6 away_from_kinks=1
+GRADIENT_CHECK constant_feature_target count=26 max_abs_error=2.865651715922e-09 epsilon=1e-6 tolerance=1e-6 away_from_kinks=1
+GRADIENT_CHECK inactive_batch count=4 max_abs_error=4.951061782776e-11 epsilon=1e-6 tolerance=1e-6 away_from_kinks=1
+```
+
+Actual per-sensor eligibility evidence (disjoint exclusion categories):
+
+```text
+ELIGIBILITY rows=34272 trainEnd=23990 validationEnd=29131
+ELIGIBILITY_COLUMNS horizon,sensor,candidates,train,validation,test,val_early,test_early,val_nonmeasured,test_nonmeasured,missing,irregular,legacy_test,additional_measured_test_excluded
+ELIGIBILITY_ROW 15,716328,34264,22678,4695,4572,2,2,86,54,2175,0,4574,2
+ELIGIBILITY_ROW 15,716331,34264,22701,4703,4572,2,2,83,54,2147,0,4574,2
+ELIGIBILITY_ROW 15,716337,34264,22721,4727,4572,2,2,75,54,2111,0,4574,2
+ELIGIBILITY_ROW 15,717446,34264,22702,4631,4401,2,2,88,64,2374,0,4403,2
+ELIGIBILITY_ROW 15,717456,34264,22641,4724,4574,2,2,78,52,2191,0,4576,2
+ELIGIBILITY_ROW 15,773062,34264,22721,4726,4572,2,2,76,54,2111,0,4574,2
+ELIGIBILITY_ROW 30,716328,34261,22623,4676,4551,5,5,86,54,2261,0,4556,5
+ELIGIBILITY_ROW 30,716331,34261,22650,4684,4551,5,5,83,54,2229,0,4556,5
+ELIGIBILITY_ROW 30,716337,34261,22670,4711,4551,5,5,75,54,2190,0,4556,5
+ELIGIBILITY_ROW 30,717446,34261,22650,4609,4380,5,5,88,64,2460,0,4385,5
+ELIGIBILITY_ROW 30,717456,34261,22587,4708,4553,5,5,78,52,2273,0,4558,5
+ELIGIBILITY_ROW 30,773062,34261,22670,4710,4551,5,5,76,54,2190,0,4556,5
+ELIGIBILITY independent counts agree
+```
+
+Totals across six sensors for 15 minutes: 205584 candidates, 136164 training, 28206 validation, 27263 test, 12 early validation, 12 early test, 486 non-measured validation, 332 non-measured test, 13109 missing, 0 irregular. Legacy test 27275, extra measured test exclusions 12. For 30 minutes: 205566 candidates, 135850 training, 28098 validation, 27137 test, 30 early validation, 30 early test, 486 non-measured validation, 332 non-measured test, 13603 missing, 0 irregular. Legacy test 27167, extra measured test exclusions 30. Training/validation counts remain unchanged from the original baseline. All excluded rows at the new test boundary were otherwise eligible measured targets.
+
+The audit-strengthening commit 9d595662e320a514987729572c27fc71b9b937b7 adds row-identity and exact value/exclusion verification and scaled gradient diagnostics. It changes no model arithmetic or sample partitioning policy. The results above are from the original implementation CI, not a claim that the strengthened audit already ran. Integration requires both workflows to succeed on the final revision. Initial workflow publication was delayed; no test failure was observed in the completed original runs.
