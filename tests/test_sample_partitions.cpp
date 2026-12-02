@@ -103,12 +103,14 @@ int main() {
     s.status[0][45]=ObservationStatus::Imputed;
     s.status[0][54]=ObservationStatus::Unknown;
     auto provenance=partitionSamples(s,0,{6,3});
-    expect("usable imputed training target retained",provenance.train.size()==34);
+    expect("usable imputed training target retained",provenance.train.size()==34 &&
+           provenance.train[12].targetRow==20 && provenance.train[12].y==40);
     expect("imputed validation target excluded",provenance.validation.size()==6 &&
            provenance.validationNonMeasured==1);
     expect("unknown test target excluded",provenance.test.size()==6 &&
            provenance.testNonMeasured==1);
-    expect("imputed input still eligible",provenance.validation.back().x[2]==65);
+    expect("imputed input still eligible",provenance.validation.back().originRow==47 &&
+           provenance.validation.back().x[2]==65);
     expect("provenance and origin exclusions disjoint",accounted(provenance));
     s.status[0][51]=ObservationStatus::Imputed;
     auto priority=partitionSamples(s,0,{6,3});
@@ -126,5 +128,13 @@ int main() {
     auto unknown=partitionSamples(s,0,{6,3});
     expect("absent provenance cannot score held out",unknown.validation.empty() && unknown.test.empty() &&
            unknown.validationNonMeasured==7 && unknown.testNonMeasured==7 && accounted(unknown));
+    bool rejected=false;
+    try { partitionSamples(s,1,{6,3}); }
+    catch(const invalid_argument&) { rejected=true; }
+    expect("invalid sensor rejected",rejected);
+    rejected=false;
+    try { partitionSamples(s,0,{6,0}); }
+    catch(const invalid_argument&) { rejected=true; }
+    expect("invalid horizon rejected",rejected);
     return tu::summary();
 }

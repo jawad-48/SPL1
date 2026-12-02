@@ -1,10 +1,26 @@
 #include "../src/sample_partitions.h"
 
+#include <cmath>
 #include <iostream>
 #include <stdexcept>
 
 using namespace std;
 using namespace baseline;
+
+// Compare exact chronological row identities, not just equal totals.
+static bool matchesRows(const vector<Sample>& samples, const vector<size_t>& rows,
+                        size_t horizon, const TrafficSeries& series, size_t sensor) {
+    if (samples.size() != rows.size()) return false;
+    for (size_t i = 0; i < rows.size(); ++i) {
+        const Sample& sample = samples[i];
+        if (sample.targetRow != rows[i] || sample.originRow != rows[i]-horizon ||
+            sample.x.size() != 6 || sample.y != series.speeds[sensor][rows[i]] ||
+            sample.lastObserved != series.speeds[sensor][sample.originRow]) return false;
+        for (size_t k = 0; k < 6; ++k)
+            if (sample.x[k] != series.speeds[sensor][sample.originRow-k]) return false;
+    }
+    return true;
+}
 
 int main() {
     try {
@@ -21,30 +37,43 @@ int main() {
                 size_t legacyTest=0, extraMeasured=0;
                 // Independently count old and new test eligibility from raw rows,
                 // without using buildSamples or the new partition implementation.
-                size_t expectedTrain=0, expectedVal=0, expectedTest=0;
+                vector<size_t> expectedTrain, expectedVal, expectedTest;
+                size_t missing=0, irregular=0, valEarly=0, testEarly=0;
+                size_t valNonMeasured=0, testNonMeasured=0;
                 for(size_t t=5;t+horizon<series.rows();++t) {
                     size_t target=t+horizon;
                     bool valid=true;
                     for(size_t i=t-4;i<=target;++i)
                         if(series.times[i]-series.times[i-1]!=300) valid=false;
+                    if (!valid) { ++irregular; continue; }
                     for(size_t k=0;k<6;++k) {
                         double speed=series.speeds[s][t-k];
                         if(!isfinite(speed)||speed<=0) valid=false;
                     }
                     double y=series.speeds[s][target];
-                    if(!isfinite(y)||y<=0||!valid) continue;
-                    if(target<split.trainEnd) {++expectedTrain; continue;}
-                    if(series.status[s][target]!=dp::ObservationStatus::Measured) continue;
+                    if(!isfinite(y)||y<=0||!valid) { ++missing; continue; }
+                    if(target<split.trainEnd) {expectedTrain.push_back(target); continue;}
+                    bool measured=series.status[s][target]==dp::ObservationStatus::Measured;
                     if(target<split.validationEnd) {
-                        if(t>=split.trainEnd-1) ++expectedVal;
+                        if(t<split.trainEnd-1) ++valEarly;
+                        else if(!measured) ++valNonMeasured;
+                        else expectedVal.push_back(target);
                     } else {
-                        if(t>=split.trainEnd-1) ++legacyTest;
-                        if(t>=split.validationEnd-1) ++expectedTest;
-                        else if(t>=split.trainEnd-1) ++extraMeasured;
+                        if(measured && t>=split.trainEnd-1) ++legacyTest;
+                        if(t<split.validationEnd-1) {
+                            ++testEarly;
+                            if(measured && t>=split.trainEnd-1) ++extraMeasured;
+                        } else if(!measured) ++testNonMeasured;
+                        else expectedTest.push_back(target);
                     }
                 }
-                if(expectedTrain!=p.train.size()||expectedVal!=p.validation.size()||
-                   expectedTest!=p.test.size()||legacyTest!=expectedTest+extraMeasured||
+                if(!matchesRows(p.train,expectedTrain,horizon,series,s) ||
+                   !matchesRows(p.validation,expectedVal,horizon,series,s) ||
+                   !matchesRows(p.test,expectedTest,horizon,series,s) ||
+                   missing!=p.droppedMissing || irregular!=p.droppedIrregular ||
+                   valEarly!=p.validationEarly || testEarly!=p.testEarly ||
+                   valNonMeasured!=p.validationNonMeasured || testNonMeasured!=p.testNonMeasured ||
+                   legacyTest!=expectedTest.size()+extraMeasured||
                    p.candidates!=p.train.size()+p.validation.size()+p.test.size()+p.validationEarly+
                    p.testEarly+p.validationNonMeasured+p.testNonMeasured+p.droppedMissing+p.droppedIrregular)
                     throw runtime_error("eligibility accounting disagrees with independent reference");
@@ -55,7 +84,7 @@ int main() {
                     <<legacyTest<<","<<extraMeasured<<"\n";
             }
         }
-        cout<<"ELIGIBILITY independent counts agree\n";
+        cout<<"ELIGIBILITY independent row identities, values and counts agree\n";
         return 0;
     } catch(const exception& e) {
         cerr<<e.what()<<"\n";

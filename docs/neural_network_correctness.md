@@ -19,3 +19,7 @@ Use six approved sensors and both 15/30 minute horizons (one model per sensor/ho
 ## Complexity and limitations
 
 For N rows and d lags/H horizon, buildSamples time O(N(d+H)) and partition O(N) with O(Nd) sample storage; moving samples avoids duplicating feature vectors. Audit repeats an independent linear enumeration. Finite differences cost O(P*n*hd) for P parameters, n batch rows; only small fixtures. No measured performance benchmark, cross-platform verification, real road connectivity or neural traffic accuracy yet. Future pipeline must enforce the frozen protocol and test isolation; this task does not implement training/persistence of traffic models.
+
+## Audit strengthening before execution
+
+The independent full-data reference now checks exact target/origin row identities, all six feature values, actual targets, persistence input and every disjoint exclusion count, not merely totals. Gradient logs additionally report maximum scale-normalized discrepancy |g_num-g_analytic|/max(1,|g_num|,|g_analytic|), a relative-style diagnostic robust near zero; the original absolute tolerance remains the sole gradient threshold. Synthetic partition tests also verify the exact retained imputed sample and invalid sensor/horizon rejection.

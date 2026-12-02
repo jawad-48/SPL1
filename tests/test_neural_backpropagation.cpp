@@ -71,6 +71,7 @@ static double referenceLoss(const NeuralParameters& p, const Matrix& X, const Ve
 struct CheckResult {
     size_t count = 0;
     double maxError = 0;
+    double maxScaledError = 0; // error / max(1, |analytical|, |numerical|)
     bool awayFromKinks = true;
     bool passed = true;
 };
@@ -104,6 +105,8 @@ static CheckResult gradientCheck(const NeuralNetwork& net, const Matrix& X, cons
         double error = abs(numerical - gradients[i]);
         if (!isfinite(error) || error > tolerance) result.passed = false;
         result.maxError = max(result.maxError,error);
+        double magnitude = max(1.0,max(abs(numerical),abs(gradients[i])));
+        result.maxScaledError = max(result.maxScaledError,error/magnitude);
         ++result.count;
     }
     result.passed = result.passed && result.awayFromKinks && same(original,net.parameters());
@@ -113,6 +116,7 @@ static CheckResult gradientCheck(const NeuralNetwork& net, const Matrix& X, cons
 static void report(const char* name, const CheckResult& result) {
     cout << scientific << setprecision(12) << "GRADIENT_CHECK " << name
          << " count=" << result.count << " max_abs_error=" << result.maxError
+         << " max_scaled_error=" << result.maxScaledError
          << " epsilon=1e-6 tolerance=1e-6 away_from_kinks=" << result.awayFromKinks << "\n";
 }
 
