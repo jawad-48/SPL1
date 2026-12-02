@@ -96,3 +96,7 @@ Full MSE and backpropagation implementation 80748fcf1f712896fbc93c9950a31ce36090
 ## Task 15 scope
 
 Checked parameter updates and deterministic synthetic neural training, using shared training-only scaling. Validation selection and full METR-LA neural experiments remain later tasks. See neural_network_training.md.
+
+## Task 15 verification checkpoint
+
+Neural gradient updates and synthetic training at fdc59dcb015c2843e9c719070c61a5c5b4c6369d passed both Linux workflows 46935919666 and 46935919715, all 18 suites, 54 new checks. All 143 prior gradient comparisons passed; full baseline reports and route diagnostics unchanged. Initial two failing assertions were corrected for floating-point mean rounding without algorithm changes. See neural_network_training.md for actual synthetic loss history. Task 16 introduces validation-only selection and best-epoch checkpointing, without test-set tuning.

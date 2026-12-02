@@ -21,3 +21,20 @@ Fixed seed 42 for initialization and shuffling, 1–8–1 network, 41 training p
 For n rows, d features, h hidden units, E epochs and batch size B, time O(E*n*(hd+h)) including a full post-epoch evaluation. Working storage O(nd+n+Bd+hd+h+E) including standardized data, shuffled indices, copied batch, local model and loss history (excluding caller input). Parameter update O(hd+h) time and temporary space. No hardware benchmark, adaptive optimizer, validation-based selection or neural routing integration. The training API cannot infer whether the caller supplied only training rows; future chronological pipeline enforces that. Physical topology and Windows/cross-library verification remain outstanding.
 
 Build CMake and run ctest --test-dir build --output-on-failure. build/test_neural_training prints synthetic history. Full workflow regenerates the original 119-day baseline reports and routing diagnostics; no neural traffic training yet.
+
+## Executed verification
+
+Implementation c799293b7254e84c3db9c095a1157da8cbba93f6, test-only fixes c33a6118f647357cc669b709327251de04502053 and fdc59dcb015c2843e9c719070c61a5c5b4c6369d. The first two attempts failed two exact-equality mean assertions (rounding near 0 and 1); the training algorithm, seeds, loss thresholds and data were unchanged. See initial full run 46935683148 and intermediate regression run 46935743052. Corrected Linux [regression 46935919666](https://github.com/jawad-48/SPL1/actions/runs/46935919666) and [full experiment 46935919715](https://github.com/jawad-48/SPL1/actions/runs/46935919715) both passed all 18 CTest suites. New training checks 54/54, previous math/initialization/forward/backpropagation checks 46/31/49/42 all passed, all 143 finite differences retained. No compiler warning or error lines observed. Full 15/30-minute reports matched reference text exactly and full routing diagnostic matched Task 14 (10280 origins, 308400 independent comparisons; demo ETA 3.474 min, direct second-best waypoint sequence).
+
+Actual synthetic results and selected epoch history (standardized MSE; raw error metrics in synthetic target units):
+
+```text
+SYNTHETIC linear n=41 epochs=600 updates=1800 rate=2.000000000000e-02 batch=16 seed=42 shuffle_seed=42 initial=3.600955818405e+00 final=2.674313038145e-06 raw_mae=2.737916886827e-03 raw_rmse=5.804855233392e-03
+HISTORY linear 0=3.600955818405e+00 1=1.625967377999e+00 10=4.617804304057e-02 100=9.323379316665e-04 300=6.900975200281e-06 600=2.674313038145e-06
+SYNTHETIC piecewise n=41 epochs=600 updates=1800 rate=2.000000000000e-02 batch=16 seed=42 shuffle_seed=42 initial=3.831151383948e+00 final=3.366108156829e-04 raw_mae=6.386220213690e-03 raw_rmse=2.172777412402e-02
+HISTORY piecewise 0=3.831151383948e+00 1=2.121181762438e+00 10=7.050841491126e-01 100=9.298008673338e-03 300=9.136537479442e-04 600=3.366108156829e-04
+SYNTHETIC constant n=41 epochs=600 updates=1800 rate=2.000000000000e-02 batch=16 seed=42 shuffle_seed=42 initial=1.641860117610e+00 final=5.991399641698e-09 raw_mae=5.926866717752e-05 raw_rmse=7.740413194204e-05
+HISTORY constant 0=1.641860117610e+00 1=6.276781493963e-01 10=2.534537804429e-02 100=5.297380432437e-04 300=5.515822443055e-06 600=5.991399641698e-09
+```
+
+All three predeclared thresholds passed. Termination was the fixed epoch budget, not a validation-selected convergence claim. No held-out or METR-LA neural accuracy experiment conducted.
