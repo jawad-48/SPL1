@@ -128,3 +128,7 @@ Full neural experiment 9fe3fea8f79a4c6ff0cdc8d69daa659b0e264ca8 passed 469519469
 ## Task 19 scope
 
 Evaluate the unchanged Task 18 checkpoints, persistence and original LR under shared chronology. Preserve old reports and routing. See forecasting_model_comparison.md. Task 20 introduces unified window inference only after verification.
+
+## Task 19 implementation verification checkpoint
+
+0ed47c02212d8d34177f1e3df5332bc65cea4d0a passed 46956178153 and 46956178116, 22 suites and 22 new comparison checks. 110704 shared rows, 332112 predictions, 54400 first neural test predictions. Pooled test MAE/RMSE persistence/LR/NN: 15m 4.0816/6.7767, 3.9182/6.3429, 3.8745/6.3112; 30m 4.8848/8.2721, 4.8062/7.6781, 4.7431/7.5937. NN primary experimental recommendation, both baselines retained, congestion weakness documented. Reports under reports/comparison_v1; prediction file artifact and SHA256 preserved. Original reports, checkpoints and routing unchanged. Task 20 unified window interface not started. Final revision must pass both workflows before integration.
