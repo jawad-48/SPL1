@@ -9,56 +9,11 @@ namespace baseline {
 
 // ------------------------------------------------------------------ checks shared by fit()
 static void validateTrainingData(const Matrix& X, const vector<double>& y, bool requireEnough = true) {
-    if (X.empty() || X.size() != y.size()) throw invalid_argument("X and y must be non-empty and have one row per target");
-    const size_t d = X[0].size();
-    if (d == 0) throw invalid_argument("samples need at least one feature");
-    for (const auto& row : X) {
-        if (row.size() != d) throw invalid_argument("all samples must have the same number of features");
-        for (double v : row) if (!isfinite(v)) throw invalid_argument("non-finite training feature");
-    }
-    for (double v : y) if (!isfinite(v)) throw invalid_argument("non-finite training target");
-    if (requireEnough && X.size() < d + 2) throw invalid_argument("too few training samples for this many features");
-}
-
-// ------------------------------------------------------------------ standardiser
-void Standardizer::fit(const Matrix& X, const vector<double>& y) {
-    validateTrainingData(X, y, false);
-    const size_t n = X.size();
-    const size_t d = X[0].size();
-    featureMean.assign(d, 0.0);
-    featureStd.assign(d, 1.0);
-    for (const auto& row : X) {
-        for (size_t k = 0; k < d; ++k)
-            featureMean[k] += row[k] / static_cast<double>(n);
-    }
-    for (size_t k = 0; k < d; ++k) {
-        double ss = 0;
-        for (const auto& row : X) {
-            double difference = row[k] - featureMean[k];
-            ss += difference * difference;
-        }
-        const double s = sqrt(ss / static_cast<double>(n));
-        if (!isfinite(s)) throw invalid_argument("feature scale overflow");
-        featureStd[k] = s < 1e-12 ? 1.0 : s;
-    }
-    targetMean = 0;
-    for (double v : y) targetMean += v / static_cast<double>(n);
-    double ss = 0;
-    for (double v : y) ss += (v - targetMean) * (v - targetMean);
-    const double s = sqrt(ss / static_cast<double>(n));
-    if (!isfinite(s)) throw invalid_argument("target scale overflow");
-    targetStd = s < 1e-12 ? 1.0 : s;
-}
-
-vector<double> Standardizer::scaleFeatures(const vector<double>& x) const {
-    if (x.size() != featureMean.size()) throw invalid_argument("feature vector has the wrong length");
-    vector<double> out(x.size());
-    for (size_t k = 0; k < x.size(); ++k) {
-        if (!isfinite(x[k])) throw invalid_argument("non-finite feature");
-        out[k] = (x[k] - featureMean[k]) / featureStd[k];
-        if (!isfinite(out[k])) throw invalid_argument("scaled feature overflow");
-    }
-    return out;
+    const size_t d = matrixColumns(X);
+    validateVector(y);
+    if (X.size() != y.size()) throw invalid_argument("one target per training row required");
+    if (requireEnough && X.size() < d + 2)
+        throw invalid_argument("too few training samples for this many features");
 }
 
 // ------------------------------------------------------------------ the exact solution (for checking)
@@ -75,6 +30,9 @@ bool solveNormalEquation(const Matrix& X, const vector<double>& y, vector<double
             a[p][m] += xp * y[i];
         }
     }
+    for (const Vector& row : a) {
+        for (double value : row) if (!isfinite(value)) return false;
+    }
     for (size_t col = 0; col < m; ++col) {                          // Gaussian elimination with partial pivoting
         size_t pivot = col;
         for (size_t r = col + 1; r < m; ++r) {
@@ -85,12 +43,22 @@ bool solveNormalEquation(const Matrix& X, const vector<double>& y, vector<double
         for (size_t r = 0; r < m; ++r) {
             if (r == col) continue;
             const double factor = a[r][col] / a[col][col];
-            for (size_t c = col; c <= m; ++c) a[r][c] -= factor * a[col][c];
+            if (!isfinite(factor)) return false;
+            for (size_t c = col; c <= m; ++c) {
+                a[r][c] -= factor * a[col][c];
+                if (!isfinite(a[r][c])) return false;
+            }
         }
     }
-    weights.assign(d, 0.0);
-    for (size_t k = 0; k < d; ++k) weights[k] = a[k][m] / a[k][k];
-    bias = a[d][m] / a[d][d];
+    Vector solution(d);
+    for (size_t k = 0; k < d; ++k) {
+        solution[k] = a[k][m] / a[k][k];
+        if (!isfinite(solution[k])) return false;
+    }
+    double solutionBias = a[d][m] / a[d][d];
+    if (!isfinite(solutionBias)) return false;
+    weights = solution;
+    bias = solutionBias;
     return true;
 }
 
@@ -122,7 +90,7 @@ GdResult LinearModel::fit(const Matrix& X, const vector<double>& y, const GdOpti
     vector<double> ys(n);
     for (size_t i = 0; i < n; ++i) {
         Xs.push_back(scaler_.scaleFeatures(X[i]));
-        ys[i] = (y[i] - scaler_.targetMean) / scaler_.targetStd;
+        ys[i] = scaler_.scaleTarget(y[i]);
     }
 
     // 2. Batch gradient descent on  loss = 0.5 * mean( (prediction - target)^2 ).
@@ -169,7 +137,14 @@ GdResult LinearModel::fit(const Matrix& X, const vector<double>& y, const GdOpti
     vector<double> olsWeights;
     double olsBias = 0;
     olsAvailable_ = options.checkOls && solveNormalEquation(Xs, ys, olsWeights, olsBias);
-    trainRmseOls_ = olsAvailable_ ? sqrt(meanSquaredError(Xs, ys, olsWeights, olsBias)) * scaler_.targetStd : 0.0;
+    if (!isfinite(trainRmseGd_)) throw overflow_error("training RMSE overflow");
+    if (olsAvailable_) {
+        trainRmseOls_ = sqrt(meanSquaredError(Xs, ys, olsWeights, olsBias)) * scaler_.targetStd;
+        if (!isfinite(trainRmseOls_)) {
+            olsAvailable_ = false;
+            trainRmseOls_ = 0;
+        }
+    }
 
     fitted_ = true;
     return result;
@@ -180,13 +155,11 @@ double LinearModel::predict(const vector<double>& x) const {
     if (x.size() != weights_.size()) throw invalid_argument("feature vector has the wrong length");
     double p = bias_;
     for (size_t k = 0; k < x.size(); ++k) {
-        if (!isfinite(x[k])) throw invalid_argument("non-finite feature");
-        double scaled = (x[k] - scaler_.featureMean[k]) / scaler_.featureStd[k];
+        double scaled = scaler_.scaleFeature(x[k], k);
         p += weights_[k] * scaled;
     }
-    double prediction = p * scaler_.targetStd + scaler_.targetMean;
-    if (!isfinite(prediction)) throw runtime_error("non-finite prediction");
-    return prediction;                // undo the target scaling
+    if (!isfinite(p)) throw runtime_error("non-finite prediction");
+    return scaler_.inverseTarget(p);
 }
 
 vector<double> LinearModel::coefficients() const {

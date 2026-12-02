@@ -12,21 +12,12 @@
 #include <stdexcept>
 #include <vector>
 
+#include "math_utils.h"
+
 namespace baseline {
 
-typedef std::vector<std::vector<double>> Matrix;   // one row per sample, one column per feature
-
-// z-score scaling: (value - mean) / standard deviation. Gradient descent needs inputs on similar scales.
-struct Standardizer {
-    std::vector<double> featureMean, featureStd;
-    double targetMean = 0, targetStd = 1;
-    // Learns the numbers from X and y ONLY. A constant column gets std = 1 (so it becomes all zeros, not NaN).
-    void fit(const Matrix& X, const std::vector<double>& y);
-    std::vector<double> scaleFeatures(const std::vector<double>& x) const;   // uses the stored numbers, never refits
-};
-
 struct GdOptions {
-    double learningRate = 0.1;     // step size; automatically capped at 1/(number of features), which is always stable
+    double learningRate = 0.1;     // step size; automatically capped at 1/(number of features), a conservative cap for standardized inputs
     int maxEpochs = 20000;         // one epoch = one pass over all training samples = one weight update
     double tolerance = 1e-12;      // stop when one epoch changes the loss by less than this fraction of the loss
     bool checkOls = true;          // independent least-squares diagnostic
@@ -66,8 +57,8 @@ private:
     bool olsAvailable_ = false;
 };
 
-// Exact least squares by solving the normal equations (Gaussian elimination with partial pivoting).
-// Returns false if the system is singular. Used only to CHECK gradient descent, never to train the baseline.
+// Least squares diagnostic by solving the normal equations (Gaussian elimination with partial pivoting).
+// Returns false if the system is singular or numerical arithmetic is non-finite. Used only to CHECK gradient descent, never to train the baseline.
 bool solveNormalEquation(const Matrix& X, const std::vector<double>& y, std::vector<double>& weights, double& bias);
 
 }  // namespace baseline

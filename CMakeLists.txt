@@ -12,7 +12,7 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
 endif()
 
 add_library(baseline STATIC
-    src/traffic_data.cpp src/features.cpp src/metrics.cpp
+    src/traffic_data.cpp src/features.cpp src/metrics.cpp src/math_utils.cpp
     src/linear_regression.cpp src/baseline_pipeline.cpp src/baseline_report.cpp)
 add_library(routing_core STATIC
     src/graph.cpp src/speed_forecaster.cpp src/travel_time_graph.cpp
@@ -41,6 +41,7 @@ endfunction()
 
 add_spl_test(test_baseline_data baseline)
 add_spl_test(test_baseline_model baseline)
+add_spl_test(test_math_utils baseline)
 add_spl_test(test_baseline_end_to_end baseline)
 add_spl_test(test_graph routing_core)
 add_spl_test(test_travel_time routing_core)

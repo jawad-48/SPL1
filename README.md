@@ -204,3 +204,7 @@ The remaining development work focuses on implementing and evaluating a Neural N
 ## Routing interpretation
 
 The CLI reports the optimal and, where available, second-best distinct waypoint sequence under the same forecast snapshot. These are model-priced waypoint sequences, not verified disjoint road corridors. See docs/full_dataset_routing_evaluation.md for the full historical audit and limitations.
+
+## Shared mathematical foundation
+
+The C++17 mathematical utilities and training-only Standardizer are in `src/math_utils.h` and `src/math_utils.cpp`. Linear Regression reuses the scaler; future neural models can reuse it without learning from held-out data. See [mathematical foundation](docs/mathematical_foundation.md) for formulas, examples and constraints. Neural Network implementation begins in Task 12.
