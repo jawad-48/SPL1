@@ -76,6 +76,7 @@ struct NeuralCandidate {
 struct NeuralSelectionResult {
     int selectedIndex = -1;
     std::vector<NeuralTrainingReport> reports;
+    Vector fitSeconds; // elapsed wall time per candidate; not used for selection
     NeuralRegressor model; // unfitted if every candidate fails numerically
 };
 

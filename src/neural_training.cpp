@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <chrono>
 #include <numeric>
 #include <random>
 #include <stdexcept>
@@ -224,8 +225,10 @@ NeuralSelectionResult selectNeuralCandidate(const Matrix& trainX, const Vector& 
     for (size_t i = 0; i < candidates.size(); ++i) {
         const NeuralCandidate& config = candidates[i];
         NeuralRegressor model(config.config);
+        const auto start = chrono::steady_clock::now();
         NeuralTrainingReport report = model.fit(trainX, trainY, validationX, validationY,
                                                 config.training, config.validation);
+        result.fitSeconds.push_back(chrono::duration<double>(chrono::steady_clock::now()-start).count());
         // Strict comparison retains the first candidate on an exact tie.
         if (report.success && report.finalValidationMse < best) {
             best = report.finalValidationMse;

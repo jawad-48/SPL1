@@ -161,6 +161,22 @@ void Standardizer::fit(const Matrix& X, const Vector& y) {
     fitted = true;
 }
 
+Standardizer Standardizer::fromStatistics(const Vector& means, const Vector& deviations,
+                                          double targetAverage, double targetDeviation) {
+    validatePair(means, deviations);
+    for (double value : deviations)
+        if (value <= 0) throw invalid_argument("feature scale must be positive");
+    if (!isfinite(targetAverage) || !isfinite(targetDeviation) || targetDeviation <= 0)
+        throw invalid_argument("invalid target statistics");
+    Standardizer result;
+    result.featureMean = means;
+    result.featureStd = deviations;
+    result.targetMean = targetAverage;
+    result.targetStd = targetDeviation;
+    result.fitted = true;
+    return result;
+}
+
 static double transform(double value, double average, double deviation, bool inverse) {
     if (!isfinite(value) || !isfinite(average) || !isfinite(deviation) || deviation <= 0)
         throw invalid_argument("invalid scaling value or statistics");

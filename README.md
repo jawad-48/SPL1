@@ -232,3 +232,7 @@ The optional validation overload of `NeuralRegressor::fit` uses training-only sc
 ## Shared chronological evaluation (Task 17)
 
 `partitionSamples` in `src/sample_partitions.h` is the shared target and origin eligibility policy for future neural/LR/persistence comparisons. `eligibility_audit` defaults to the verified 119-day data and reports counts only. Original baseline reports are unchanged. See [correctness and frozen experimental protocol](docs/neural_network_correctness.md).
+
+## Full neural training (Task 18)
+
+After `cmake --build build --target setup_full_data`, run `./build/neural_full_training build/neural_models`. This trains the predefined Task 17 candidates for six sensors and two horizons, saves selected models and validation-only CSV reports. No neural test scoring or routing changes. See [training and checkpoint protocol](docs/neural_network_full_training.md). The runner accepts an output directory, not a sample data path.

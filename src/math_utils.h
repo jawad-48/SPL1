@@ -30,6 +30,9 @@ struct Standardizer {
     double targetMean = 0, targetStd = 1;
 
     void fit(const Matrix& X, const Vector& y);
+    // Restore previously fitted statistics without observing any new rows.
+    static Standardizer fromStatistics(const Vector& means, const Vector& deviations,
+                                       double targetMean, double targetStd);
     Vector scaleFeatures(const Vector& x) const;
     double scaleFeature(double value, std::size_t index) const;
     double scaleTarget(double value) const;

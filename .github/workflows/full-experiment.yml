@@ -1,7 +1,7 @@
 name: Full METR-LA experiment
 on:
   push:
-    branches: [feature/full-dataset-baseline, feature/full-data-defaults, feature/full-routing-audit, feature/math-foundation, feature/neural-initialization, feature/neural-forward, feature/neural-backpropagation, feature/neural-training, feature/neural-validation, feature/neural-correctness]
+    branches: [feature/full-dataset-baseline, feature/full-data-defaults, feature/full-routing-audit, feature/math-foundation, feature/neural-initialization, feature/neural-forward, feature/neural-backpropagation, feature/neural-training, feature/neural-validation, feature/neural-correctness, feature/neural-full-training]
   workflow_dispatch:
 permissions:
   contents: read
@@ -21,6 +21,12 @@ jobs:
           git diff --exit-code -- data/
       - name: Audit shared full-dataset sample eligibility
         run: ./build/eligibility_audit
+      - name: Train frozen neural candidates and verify validation reloads
+        run: |
+          ./build/neural_full_training build/neural_models
+          if [ -d models/metr_la_v1 ]; then
+            diff -ru models/metr_la_v1 build/neural_models
+          fi
       - name: Evaluate full dataset
         run: |
           ./build/linear_baseline --report build/full15.txt
@@ -55,3 +61,12 @@ jobs:
 
       - name: Chronological eligibility test details
         run: ./build/test_sample_partitions
+
+      - name: Neural checkpoint and isolation test details
+        run: ./build/test_neural_checkpoint
+      - name: Preserve full neural experiment outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: neural-validation-models
+          path: build/neural_models
+          if-no-files-found: error
