@@ -220,3 +220,7 @@ The C++17 mathematical utilities and training-only Standardizer are in `src/math
 ## Neural loss and backpropagation (Task 14)
 
 `src/neural_backpropagation.cpp` computes full squared error, MSE, the ReLU derivative and single-sample or mean batch gradients using the current neural parameters. No parameter updates or training occur. See [backpropagation documentation](docs/neural_network_backpropagation.md).
+
+## Neural training (Task 15)
+
+`src/neural_training.h` and `.cpp` implement checked Gradient Descent updates and a reusable NeuralRegressor that owns its training-only Standardizer. The deterministic mini-batch loop supports full-batch training and reports post-epoch MSE. Tests learn only synthetic fixtures; production forecasting and routing still use Linear Regression. See [training documentation](docs/neural_network_training.md).
