@@ -80,3 +80,7 @@ Neural structure and deterministic initialization at fe3063d1f9103abef4b58f30124
 ## Task 13 scope
 
 Implement ReLU, a validated parameter replacement interface and forward propagation in neural_core. Use the shared training-only scaler for optional raw-unit inference. No training, loss or backpropagation. See neural_network_forward.md.
+
+## Task 13 verification checkpoint
+
+Checked ReLU and forward propagation at fbb30dda9c38434ad812e8416eba7314b679a603 passed both Linux workflows (46898554735, 46898554665), 16 suites, 49 new forward checks, 31 initialization and 46 math checks. Full baseline reports and routing diagnostics unchanged. See neural_network_forward.md. Task 14 is MSE and backpropagation only.
