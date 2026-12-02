@@ -154,12 +154,12 @@ int main() {
     expect("history initial and post-epoch",report.lossHistory.size()==2 &&
            report.lossHistory[0]==report.initialMse && report.lossHistory[1]==report.finalMse &&
            near(report.finalMse,referenceMse(model,X,y)));
-    expect("stored training-only statistics",model.scaler().featureMean==Vector{0} &&
+    expect("stored training-only statistics",model.scaler().featureMean.size()==1 && near(model.scaler().featureMean[0],0) &&
            near(model.scaler().featureStd[0],sqrt(2.0)) && near(model.scaler().targetMean,1) &&
            near(model.scaler().targetStd,sqrt(8.0)));
     expect("raw inference matches independent calculation",near(model.predict({3}),
            referencePrediction(model.network().parameters(),{3/sqrt(2.0)})*sqrt(8.0)+1));
-    expect("inference does not refit scaler",model.scaler().featureMean==Vector{0} && near(model.scaler().targetMean,1));
+    expect("inference does not refit scaler",model.scaler().featureMean.size()==1 && near(model.scaler().featureMean[0],0) && near(model.scaler().targetMean,1));
     const auto saved=model.network().parameters();
     expect("repeat fit resets deterministic parameters",model.fit(X,y,options).lossHistory==report.lossHistory &&
            same(model.network().parameters(),saved));
