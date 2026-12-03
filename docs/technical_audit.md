@@ -140,3 +140,7 @@ Source-independent `window_forecaster.*` reuses shared chronological training an
 ## Task 21 implementation scope
 
 Source-independent rolling sensor histories in `traffic_window.*`; bounded six-reading state, interruption recovery, stale detection and full sequential historical equivalence. Production routing and frozen models unchanged. See rolling_historical_window.md. Task 22 remains out of scope until verified integration.
+
+## Task 22 implementation scope
+
+Historical feed cursor, deterministic elapsed-time clock, rolling-window simulation and bounded full-data demonstration. Full sequential source/event/window/prediction equivalence. No changes to production routing or frozen models. See simulated_traffic_feed.md. Task 23 manual observation input is out of scope.
