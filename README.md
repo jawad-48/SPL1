@@ -244,3 +244,7 @@ After checksum-verified `setup_full_data`, run `./build/forecast_comparison buil
 ## Unified window inference (Task 20)
 
 `WindowForecaster` in `src/window_forecaster.h` provides source-independent, timestamped six-reading inference for persistence, Linear Regression and frozen NN at 15 or 30 minutes. Prepare once on verified full data; predict without future targets. Production routing is unchanged. See [interface and verification protocol](docs/unified_forecasting_interface.md). Run `ctest --test-dir build -R test_window_forecaster --output-on-failure` after full data setup.
+
+## Rolling historical windows (Task 21)
+
+`TrafficWindow` maintains six timestamped readings per sensor, with explicit warmup, gap/missing recovery and synchronized retrieval for the Task 20 forecaster. See [rolling window documentation](docs/rolling_historical_window.md). Run `ctest --test-dir build -R test_traffic_window --output-on-failure` after full-data setup.
