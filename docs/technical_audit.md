@@ -132,3 +132,7 @@ Evaluate the unchanged Task 18 checkpoints, persistence and original LR under sh
 ## Task 19 implementation verification checkpoint
 
 0ed47c02212d8d34177f1e3df5332bc65cea4d0a passed 46956178153 and 46956178116, 22 suites and 22 new comparison checks. 110704 shared rows, 332112 predictions, 54400 first neural test predictions. Pooled test MAE/RMSE persistence/LR/NN: 15m 4.0816/6.7767, 3.9182/6.3429, 3.8745/6.3112; 30m 4.8848/8.2721, 4.8062/7.6781, 4.7431/7.5937. NN primary experimental recommendation, both baselines retained, congestion weakness documented. Reports under reports/comparison_v1; prediction file artifact and SHA256 preserved. Original reports, checkpoints and routing unchanged. Task 20 unified window interface not started. Final revision must pass both workflows before integration.
+
+## Task 20 implementation scope
+
+Source-independent `window_forecaster.*` reuses shared chronological training and frozen checkpoints without changing production routing. Timestamped window validation, isolated batch results and raw predictions at both horizons. Full-data equivalence and regression verification required before integration. See unified_forecasting_interface.md. Task 21 rolling state has not started.
