@@ -70,7 +70,34 @@ recorded timestamp, with one missing sensor, to prove no future target is needed
 The full test skips with code 77 only when full data is absent; it never uses
 the fixture instead. Full experiment CI must run it after dataset setup.
 
-Actual Task 20 CI evidence is pending; no successful result is asserted here.
+## Verified execution results
+
+Implementation revision b5fc694f92c8d25072923c4a00a5179200588528 passed both
+GitHub Actions runs:
+- Regression: https://github.com/jawad-48/SPL1/actions/runs/47127320295
+- Full METR-LA: https://github.com/jawad-48/SPL1/actions/runs/47127320251
+
+The regression runner passed 23 suites with one expected full-data-only skip.
+The full workflow passed the 23 regression suites and the required full
+inference executable separately. The latter reported:
+
+```
+WINDOW_EQUIVALENCE rows=110704 predictions=332112 max_abs_difference=0 checkpoints_unchanged=12
+```
+
+All 12 frozen checkpoints and Task 19 reports reproduced exactly, including
+the full predictions.csv SHA-256:
+`7bf752568e0c6565a296e6b6a470032706daa627cfc5b43e42f4dfd931301bc7`.
+Both original full LR reports reproduced exactly. The 118-line historical
+route diagnostics block matched the Task 19 log exactly after stripping log
+timestamps, and the second-best waypoint sequence was still printed.
+All 203 numerical gradient comparisons remained successful. No compiler
+warnings or errors were found in the two completed job logs.
+The first full workflow configuration failed before job execution because
+a replacement accidentally malformed a YAML command; the corrected
+revision above passed both required workflows. The local sandbox could
+not resolve github.com for an independent clone, so execution evidence
+is from GitHub Actions, not a claimed local run.
 Original reports, checkpoint files, routing code and comparison code are not
 modified by this task.
 
