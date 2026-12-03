@@ -136,3 +136,7 @@ Evaluate the unchanged Task 18 checkpoints, persistence and original LR under sh
 ## Task 20 implementation scope
 
 Source-independent `window_forecaster.*` reuses shared chronological training and frozen checkpoints without changing production routing. Timestamped window validation, isolated batch results and raw predictions at both horizons. Full-data equivalence and regression verification required before integration. See unified_forecasting_interface.md. Task 21 rolling state has not started.
+
+## Task 21 implementation scope
+
+Source-independent rolling sensor histories in `traffic_window.*`; bounded six-reading state, interruption recovery, stale detection and full sequential historical equivalence. Production routing and frozen models unchanged. See rolling_historical_window.md. Task 22 remains out of scope until verified integration.
