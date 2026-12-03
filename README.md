@@ -240,3 +240,7 @@ After `cmake --build build --target setup_full_data`, run `./build/neural_full_t
 ## Fair forecasting comparison (Task 19)
 
 After checksum-verified `setup_full_data`, run `./build/forecast_comparison build/comparison` from the repository root. Uses the frozen Task 18 checkpoints, fits the original LR only on the shared training rows, and scores persistence, LR and NN on exactly the same validation/test rows. Reports include every prediction, metrics, traffic conditions, examples, and separate timing data. No routing integration yet. See [comparison protocol](docs/forecasting_model_comparison.md).
+
+## Unified window inference (Task 20)
+
+`WindowForecaster` in `src/window_forecaster.h` provides source-independent, timestamped six-reading inference for persistence, Linear Regression and frozen NN at 15 or 30 minutes. Prepare once on verified full data; predict without future targets. Production routing is unchanged. See [interface and verification protocol](docs/unified_forecasting_interface.md). Run `ctest --test-dir build -R test_window_forecaster --output-on-failure` after full data setup.
