@@ -111,3 +111,10 @@ add_spl_test(test_window_forecaster window_forecasting)
 add_test(NAME test_window_forecaster_full COMMAND test_window_forecaster --full)
 set_tests_properties(test_window_forecaster_full PROPERTIES
     WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}" RUN_SERIAL TRUE SKIP_RETURN_CODE 77)
+
+add_library(traffic_window STATIC src/traffic_window.cpp)
+target_link_libraries(traffic_window PUBLIC window_forecasting)
+add_spl_test(test_traffic_window traffic_window)
+add_test(NAME test_traffic_window_full COMMAND test_traffic_window --full)
+set_tests_properties(test_traffic_window_full PROPERTIES
+    WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}" RUN_SERIAL TRUE SKIP_RETURN_CODE 77)
