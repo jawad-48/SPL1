@@ -118,3 +118,13 @@ add_spl_test(test_traffic_window traffic_window)
 add_test(NAME test_traffic_window_full COMMAND test_traffic_window --full)
 set_tests_properties(test_traffic_window_full PROPERTIES
     WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}" RUN_SERIAL TRUE SKIP_RETURN_CODE 77)
+
+add_library(traffic_feed STATIC src/traffic_feed.cpp)
+target_link_libraries(traffic_feed PUBLIC traffic_window)
+add_executable(traffic_feed_demo src/traffic_feed_demo.cpp)
+target_link_libraries(traffic_feed_demo PRIVATE traffic_feed)
+add_dependencies(applications traffic_feed_demo)
+add_spl_test(test_traffic_feed traffic_feed)
+add_test(NAME test_traffic_feed_full COMMAND test_traffic_feed --full)
+set_tests_properties(test_traffic_feed_full PROPERTIES
+    WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}" RUN_SERIAL TRUE SKIP_RETURN_CODE 77)
