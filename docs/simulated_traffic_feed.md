@@ -82,7 +82,55 @@ asserted. Eligibility is evaluator-only; no future target enters the feed.
 Full CI explicitly runs Task 20, 21, 22 full tests and the bounded demo.
 Fixture CI skips full-only suites if the full file is absent.
 
-Actual verification results pending.
+## Verified execution results
+
+Implementation revision 6c7ca536367de49209ad4b7151fe168366c2fc54 passed:
+- C++ regression: https://github.com/jawad-48/SPL1/actions/runs/47164002710
+- Full METR-LA: https://github.com/jawad-48/SPL1/actions/runs/47164002810
+
+Fixture CI registered 28 suites: 25 passed and three full-data suites
+were skipped as intended. Full CI passed all 25 regression suites and
+explicitly ran all three full suites and the demo. No compiler warnings
+or errors appeared in the reviewed logs.
+
+| Metric | Actual result |
+|---|---:|
+| Frames | 34,272 |
+| Sensor events | 205,632 |
+| Measured | 192,068 |
+| Imputed | 2,277 |
+| Missing | 11,287 |
+| Unknown provenance | 0 |
+| Ready sensor-origins | 193,165 |
+| Not ready | 12,467 |
+| Recoveries | 230 |
+| Held-out windows | 110,704 |
+| Prediction comparisons | 332,112 |
+| Maximum absolute difference (mph) | 0 |
+| Final-origin predictions | 30 |
+| Unchanged checkpoints | 12 |
+
+Actual final frame: row 34271, 2012-06-27 23:55:00. Sensor 716328
+observed 66.5556 mph; 15-minute persistence/LR/NN predictions were
+66.5556/65.1484/65.2682 mph; 30-minute predictions were
+66.5556/64.7465/65.4416 mph (display precision). Sensor 717446 was
+unavailable; five sensors had ready windows. The demonstration terminated
+with FEED_DEMO_COMPLETE end_of_dataset=true next_row=34272.
+These are forecasts without future targets, not measured future speeds.
+
+Task 20 and 21 each separately reproduced 332,112 comparisons with zero
+difference. All 203 numerical gradient comparisons passed. Both original
+full LR reports and Task 19 comparison reports reproduced exactly,
+including prediction-file SHA-256
+`7bf752568e0c6565a296e6b6a470032706daa627cfc5b43e42f4dfd931301bc7`.
+All 118 historical routing diagnostics lines matched Task 21 after
+removing log timestamps. Second-best waypoint output remained available.
+The existing full-data setup verified the full data; no sample fallback
+occurred. Existing CI neural training reproduces frozen checkpoints for
+verification only; Task 22 does not refit or tune deployed neural models.
+Execution evidence is GitHub Actions, not an independent local build.
+The paced demonstration option is implemented; CI runs virtual playback
+and unit tests exercise the clock without real-time delays.
 
 ## Complexity and limitations
 
