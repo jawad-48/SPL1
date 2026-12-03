@@ -248,3 +248,7 @@ After checksum-verified `setup_full_data`, run `./build/forecast_comparison buil
 ## Rolling historical windows (Task 21)
 
 `TrafficWindow` maintains six timestamped readings per sensor, with explicit warmup, gap/missing recovery and synchronized retrieval for the Task 20 forecaster. See [rolling window documentation](docs/rolling_historical_window.md). Run `ctest --test-dir build -R test_traffic_window --output-on-failure` after full-data setup.
+
+## Simulated timestamped feed (Task 22)
+
+After `cmake --build build --target setup_full_data`, run `./build/traffic_feed_demo` (virtual playback) or `./build/traffic_feed_demo --paced 1000` (one frame per second plus processing). Full METR-LA only. See [simulation documentation](docs/simulated_traffic_feed.md).
