@@ -1,7 +1,7 @@
 name: Full METR-LA experiment
 on:
   push:
-    branches: [feature/full-dataset-baseline, feature/full-data-defaults, feature/full-routing-audit, feature/math-foundation, feature/neural-initialization, feature/neural-forward, feature/neural-backpropagation, feature/neural-training, feature/neural-validation, feature/neural-correctness, feature/neural-full-training, feature/forecast-comparison]
+    branches: [feature/full-dataset-baseline, feature/full-data-defaults, feature/full-routing-audit, feature/math-foundation, feature/neural-initialization, feature/neural-forward, feature/neural-backpropagation, feature/neural-training, feature/neural-validation, feature/neural-correctness, feature/neural-full-training, feature/forecast-comparison, feature/unified-window-inference]
   workflow_dispatch:
 permissions:
   contents: read
@@ -51,7 +51,47 @@ jobs:
       - name: Full historical route diversity
         run: ./build/route_diagnostics
       - name: Regression tests
-        run: ctest --test-dir build --output-on-failure
+        run: ctest --test-dir build --output-on-failure -E '^test_window_forecaster_full      - name: Mathematical unit test details
+        run: ./build/test_math_utils
+
+      - name: Neural initialization test details
+        run: ./build/test_neural_network
+
+      - name: Neural forward test details
+        run: ./build/test_neural_forward
+
+      - name: Neural backpropagation and gradient check details
+        run: ./build/test_neural_backpropagation
+
+      - name: Neural training and synthetic learning details
+        run: ./build/test_neural_training
+
+      - name: Neural validation and checkpoint details
+        run: ./build/test_neural_validation
+
+      - name: Chronological eligibility test details
+        run: ./build/test_sample_partitions
+
+      - name: Neural checkpoint and isolation test details
+        run: ./build/test_neural_checkpoint
+      - name: Preserve full neural experiment outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: neural-validation-models
+          path: build/neural_models
+          if-no-files-found: error
+
+      - name: Comparative evaluation test details
+        run: ./build/test_forecast_comparison
+      - name: Preserve comparison reports and every prediction
+        uses: actions/upload-artifact@v4
+        with:
+          name: forecasting-comparison
+          path: build/comparison
+          if-no-files-found: error
+
+      - name: Full historical window inference equivalence
+        run: ./build/test_window_forecaster --full
       - name: Mathematical unit test details
         run: ./build/test_math_utils
 
