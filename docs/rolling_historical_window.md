@@ -77,7 +77,48 @@ predictions are checked without future targets, as are the original twelve
 checkpoint bytes. Full CI explicitly executes both Task 20 and Task 21
 full-data suites; fixture-only CI skips those two suites.
 
-Actual CI results pending.
+## Verified execution results
+
+Implementation revision 9642c3b6a09f08de3bbbc94953cd9218eb0727fe passed:
+- C++ regression: https://github.com/jawad-48/SPL1/actions/runs/47160999061
+- Full METR-LA: https://github.com/jawad-48/SPL1/actions/runs/47160998963
+
+Fixture CI registered 26 suites: 24 passed, two full-data-only suites skipped
+as intended. Full CI passed all 24 regression suites and explicitly ran both
+full-data executables. No compiler warnings or errors appeared in the reviewed
+logs.
+
+Actual full historical rolling results:
+
+| Metric | Result |
+|---|---:|
+| Timestamps | 34,272 |
+| Sensor-origin checks | 205,632 |
+| Ready sensor-origins | 193,165 |
+| Not-ready sensor-origins | 12,467 |
+| Missing events | 11,287 |
+| Recoveries | 230 |
+| Eligible held-out windows | 110,704 |
+| Forecast comparisons | 332,112 |
+| Maximum absolute prediction difference (mph) | 0 |
+| Final-origin predictions without future targets | 30 |
+| Unchanged frozen checkpoints | 12 |
+
+The final-origin prediction count is five ready sensors times two horizons
+times three methods. These predictions use actual final historical observations;
+the sixth sensor is not ready. Held-out counts are unchanged: 28,206 validation
+and 27,263 test windows at 15 minutes; 28,098 validation and 27,137 test windows
+at 30 minutes. Task 20 separately reproduced all 332,112 predictions with zero
+maximum difference. All 203 numerical gradient comparisons passed. Both original
+full LR reports and Task 19 comparison reports were reproduced exactly; the
+prediction file SHA-256 remained
+`7bf752568e0c6565a296e6b6a470032706daa627cfc5b43e42f4dfd931301bc7`.
+All 118 lines of historical route diagnostics matched the Task 20 log after
+removing log timestamps, and the second-best waypoint sequence remained
+available. Full-data setup used the existing checksum-verified pipeline, with
+no sample fallback. The pre-existing CI neural training step reproduces models
+for verification only; Task 21 neither changes nor refits deployed checkpoints.
+Execution evidence is from GitHub Actions, not a separate local build.
 
 ## Complexity and limitations
 
