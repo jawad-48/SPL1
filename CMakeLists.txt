@@ -103,3 +103,11 @@ add_executable(sensor_topology_audit tools/sensor_topology_audit.cpp)
 
 add_executable(eligibility_audit tools/eligibility_audit.cpp)
 target_link_libraries(eligibility_audit PRIVATE baseline)
+
+# Source-independent inference; production routing remains unchanged.
+add_library(window_forecasting STATIC src/window_forecaster.cpp)
+target_link_libraries(window_forecasting PUBLIC neural_experiment_core)
+add_spl_test(test_window_forecaster window_forecasting)
+add_test(NAME test_window_forecaster_full COMMAND test_window_forecaster --full)
+set_tests_properties(test_window_forecaster_full PROPERTIES
+    WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}" RUN_SERIAL TRUE SKIP_RETURN_CODE 77)
