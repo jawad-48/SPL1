@@ -1,7 +1,7 @@
 name: Full METR-LA experiment
 on:
   push:
-    branches: [feature/full-dataset-baseline, feature/full-data-defaults, feature/full-routing-audit, feature/math-foundation, feature/neural-initialization, feature/neural-forward, feature/neural-backpropagation, feature/neural-training, feature/neural-validation, feature/neural-correctness, feature/neural-full-training, feature/forecast-comparison, feature/unified-window-inference]
+    branches: [feature/full-dataset-baseline, feature/full-data-defaults, feature/full-routing-audit, feature/math-foundation, feature/neural-initialization, feature/neural-forward, feature/neural-backpropagation, feature/neural-training, feature/neural-validation, feature/neural-correctness, feature/neural-full-training, feature/forecast-comparison, feature/unified-window-inference, feature/rolling-traffic-window]
   workflow_dispatch:
 permissions:
   contents: read
@@ -51,9 +51,11 @@ jobs:
       - name: Full historical route diversity
         run: ./build/route_diagnostics
       - name: Regression tests
-        run: ctest --test-dir build --output-on-failure -E '^test_window_forecaster_full$'
+        run: ctest --test-dir build --output-on-failure -E '^test_(window_forecaster|traffic_window)_full$'
       - name: Full historical window inference equivalence
         run: ./build/test_window_forecaster --full
+      - name: Full rolling historical window equivalence
+        run: ./build/test_traffic_window --full
       - name: Mathematical unit test details
         run: ./build/test_math_utils
 
