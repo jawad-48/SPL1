@@ -148,3 +148,7 @@ Historical feed cursor, deterministic elapsed-time clock, rolling-window simulat
 ## Task 23 implementation scope
 
 Manual synchronized frame parsing, canonical sensor normalization, atomic insertion, rolling-window integration and bounded forecasting demo. Full historical text-roundtrip equivalence. Task 24 continuous prediction session is out of scope.
+
+## Task 24 implementation scope
+
+Continuous historical/manual prediction sessions, shared immutable prepared models, timestamped forecast snapshots, deterministic elapsed batches and resets. Full configuration/source equivalence. Dynamic graph and route updates (Task 25) are out of scope.
