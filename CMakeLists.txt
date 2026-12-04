@@ -168,3 +168,13 @@ add_spl_test(test_congestion congestion)
 add_test(NAME test_congestion_full COMMAND test_congestion --full)
 set_tests_properties(test_congestion_full PROPERTIES
     WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}" RUN_SERIAL TRUE SKIP_RETURN_CODE 77)
+
+add_library(application_session STATIC src/application_session.cpp)
+target_link_libraries(application_session PUBLIC congestion)
+add_executable(application_selection_demo src/application_selection_demo.cpp)
+target_link_libraries(application_selection_demo PRIVATE application_session)
+add_dependencies(applications application_selection_demo)
+add_spl_test(test_application_session application_session)
+add_test(NAME test_application_session_full COMMAND test_application_session --full)
+set_tests_properties(test_application_session_full PROPERTIES
+    WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}" RUN_SERIAL TRUE SKIP_RETURN_CODE 77)
