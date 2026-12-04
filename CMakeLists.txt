@@ -138,3 +138,13 @@ add_spl_test(test_manual_traffic_input manual_traffic_input)
 add_test(NAME test_manual_traffic_input_full COMMAND test_manual_traffic_input --full)
 set_tests_properties(test_manual_traffic_input_full PROPERTIES
     WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}" RUN_SERIAL TRUE SKIP_RETURN_CODE 77)
+
+add_library(prediction_session STATIC src/prediction_session.cpp)
+target_link_libraries(prediction_session PUBLIC manual_traffic_input)
+add_executable(prediction_session_demo src/prediction_session_demo.cpp)
+target_link_libraries(prediction_session_demo PRIVATE prediction_session)
+add_dependencies(applications prediction_session_demo)
+add_spl_test(test_prediction_session prediction_session)
+add_test(NAME test_prediction_session_full COMMAND test_prediction_session --full)
+set_tests_properties(test_prediction_session_full PROPERTIES
+    WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}" RUN_SERIAL TRUE SKIP_RETURN_CODE 77)
