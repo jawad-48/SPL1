@@ -264,3 +264,7 @@ After full-data setup, run `./build/prediction_session_demo` for bounded histori
 ## Dynamic routing (Task 25)
 
 After full-data setup, run `./build/dynamic_routing_demo` to see continuously updated best and alternative waypoint routes. See [dynamic routing documentation](docs/dynamic_routing.md).
+
+## Congestion classification (Task 26)
+
+After full-data setup, run `./build/congestion_demo` to display forecast-speed labels and unchanged waypoint routes with upstream leg labels. See [classification documentation](docs/congestion_classification.md).
