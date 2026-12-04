@@ -158,3 +158,13 @@ add_spl_test(test_dynamic_routing dynamic_routing)
 add_test(NAME test_dynamic_routing_full COMMAND test_dynamic_routing --full)
 set_tests_properties(test_dynamic_routing_full PROPERTIES
     WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}" RUN_SERIAL TRUE SKIP_RETURN_CODE 77)
+
+add_library(congestion STATIC src/congestion.cpp)
+target_link_libraries(congestion PUBLIC dynamic_routing)
+add_executable(congestion_demo src/congestion_demo.cpp)
+target_link_libraries(congestion_demo PRIVATE congestion)
+add_dependencies(applications congestion_demo)
+add_spl_test(test_congestion congestion)
+add_test(NAME test_congestion_full COMMAND test_congestion --full)
+set_tests_properties(test_congestion_full PROPERTIES
+    WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}" RUN_SERIAL TRUE SKIP_RETURN_CODE 77)
