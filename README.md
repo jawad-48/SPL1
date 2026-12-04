@@ -256,3 +256,7 @@ After `cmake --build build --target setup_full_data`, run `./build/traffic_feed_
 ## Manual traffic observations (Task 23)
 
 After full-data setup, run `./build/manual_traffic_demo` or `./build/manual_traffic_demo < tests/manual_demo_input.txt`. Enter method, horizon and six timestamped frames with six `sensor=speed` entries each; `X` means missing. See [manual input documentation](docs/manual_traffic_input.md).
+
+## Continuous prediction session (Task 24)
+
+After full-data setup, run `./build/prediction_session_demo` for bounded historical and illustrative manual updates with shared prepared models. See [continuous session documentation](docs/continuous_prediction_session.md).
