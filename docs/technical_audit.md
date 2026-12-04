@@ -152,3 +152,7 @@ Manual synchronized frame parsing, canonical sensor normalization, atomic insert
 ## Task 24 implementation scope
 
 Continuous historical/manual prediction sessions, shared immutable prepared models, timestamped forecast snapshots, deterministic elapsed batches and resets. Full configuration/source equivalence. Dynamic graph and route updates (Task 25) are out of scope.
+
+## Task 25 implementation scope
+
+Dynamic forecast-to-route adapter, explicit route availability, fastest and alternative waypoint updates, full historical route statistics and independent simple-path oracle. Congestion classification (Task 26) is out of scope.
