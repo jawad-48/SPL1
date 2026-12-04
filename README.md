@@ -252,3 +252,7 @@ After checksum-verified `setup_full_data`, run `./build/forecast_comparison buil
 ## Simulated timestamped feed (Task 22)
 
 After `cmake --build build --target setup_full_data`, run `./build/traffic_feed_demo` (virtual playback) or `./build/traffic_feed_demo --paced 1000` (one frame per second plus processing). Full METR-LA only. See [simulation documentation](docs/simulated_traffic_feed.md).
+
+## Manual traffic observations (Task 23)
+
+After full-data setup, run `./build/manual_traffic_demo` or `./build/manual_traffic_demo < tests/manual_demo_input.txt`. Enter method, horizon and six timestamped frames with six `sensor=speed` entries each; `X` means missing. See [manual input documentation](docs/manual_traffic_input.md).
