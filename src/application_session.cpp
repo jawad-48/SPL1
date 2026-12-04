@@ -28,8 +28,10 @@ ApplicationConfig validateApplicationConfig(ApplicationConfig c) {
     if(c.startRow && c.startTime) throw invalid_argument("choose row or timestamp, not both");
     if(c.source==ObservationSource::Manual && (c.startRow || c.startTime || c.intervalMs))
         throw invalid_argument("historical options are not permitted in manual mode");
-    if(c.startTime && *c.startTime%dp::STEP_SECONDS!=0)
-        throw invalid_argument("historical start must be on five-minute grid");
+    if(c.startTime && (*c.startTime%dp::STEP_SECONDS!=0 ||
+       *c.startTime<dp::daysFromCivil(1,1,1)*86400 ||
+       *c.startTime>=dp::daysFromCivil(10000,1,1)*86400))
+        throw invalid_argument("historical start must be on five-minute grid within supported dates");
     if(c.intervalMs && *c.intervalMs<=0) throw invalid_argument("playback interval must be positive");
     validateCongestionPolicy(c.congestion);
     if(!isfinite(c.routing.minSpeedMph) || c.routing.minSpeedMph<0)
