@@ -1,7 +1,7 @@
 name: Full METR-LA experiment
 on:
   push:
-    branches: [feature/full-dataset-baseline, feature/full-data-defaults, feature/full-routing-audit, feature/math-foundation, feature/neural-initialization, feature/neural-forward, feature/neural-backpropagation, feature/neural-training, feature/neural-validation, feature/neural-correctness, feature/neural-full-training, feature/forecast-comparison, feature/unified-window-inference, feature/rolling-traffic-window, feature/simulated-traffic-feed, feature/manual-traffic-input, feature/continuous-prediction-session]
+    branches: [feature/full-dataset-baseline, feature/full-data-defaults, feature/full-routing-audit, feature/math-foundation, feature/neural-initialization, feature/neural-forward, feature/neural-backpropagation, feature/neural-training, feature/neural-validation, feature/neural-correctness, feature/neural-full-training, feature/forecast-comparison, feature/unified-window-inference, feature/rolling-traffic-window, feature/simulated-traffic-feed, feature/manual-traffic-input, feature/continuous-prediction-session, feature/dynamic-routing]
   workflow_dispatch:
 permissions:
   contents: read
@@ -51,7 +51,7 @@ jobs:
       - name: Full historical route diversity
         run: ./build/route_diagnostics
       - name: Regression tests
-        run: ctest --test-dir build --output-on-failure -E '^test_(window_forecaster|traffic_window|traffic_feed|manual_traffic_input|prediction_session)_full$'
+        run: ctest --test-dir build --output-on-failure -E '^test_(window_forecaster|traffic_window|traffic_feed|manual_traffic_input|prediction_session|dynamic_routing)_full$'
       - name: Full historical window inference equivalence
         run: ./build/test_window_forecaster --full
       - name: Full rolling historical window equivalence
@@ -72,6 +72,12 @@ jobs:
         run: |
           ./build/prediction_session_demo | tee build/session_demo.txt
           grep -F 'SESSION_DEMO_COMPLETE historical=8 manual=14 models_ready=true' build/session_demo.txt
+      - name: Full dynamic routing verification
+        run: ./build/test_dynamic_routing --full
+      - name: Dynamic routing demonstration
+        run: |
+          ./build/dynamic_routing_demo | tee build/dynamic_demo.txt
+          grep -F 'DYNAMIC_DEMO_COMPLETE historical=8 manual=15 direct_via_direct=true recovered=true' build/dynamic_demo.txt
       - name: Mathematical unit test details
         run: ./build/test_math_utils
 
