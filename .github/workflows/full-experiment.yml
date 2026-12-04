@@ -1,7 +1,7 @@
 name: Full METR-LA experiment
 on:
   push:
-    branches: [feature/full-dataset-baseline, feature/full-data-defaults, feature/full-routing-audit, feature/math-foundation, feature/neural-initialization, feature/neural-forward, feature/neural-backpropagation, feature/neural-training, feature/neural-validation, feature/neural-correctness, feature/neural-full-training, feature/forecast-comparison, feature/unified-window-inference, feature/rolling-traffic-window, feature/simulated-traffic-feed, feature/manual-traffic-input, feature/continuous-prediction-session, feature/dynamic-routing, feature/congestion-classification]
+    branches: [feature/full-dataset-baseline, feature/full-data-defaults, feature/full-routing-audit, feature/math-foundation, feature/neural-initialization, feature/neural-forward, feature/neural-backpropagation, feature/neural-training, feature/neural-validation, feature/neural-correctness, feature/neural-full-training, feature/forecast-comparison, feature/unified-window-inference, feature/rolling-traffic-window, feature/simulated-traffic-feed, feature/manual-traffic-input, feature/continuous-prediction-session, feature/dynamic-routing, feature/congestion-classification, feature/model-input-selection]
   workflow_dispatch:
 permissions:
   contents: read
@@ -51,7 +51,7 @@ jobs:
       - name: Full historical route diversity
         run: ./build/route_diagnostics
       - name: Regression tests
-        run: ctest --test-dir build --output-on-failure -E '^test_(window_forecaster|traffic_window|traffic_feed|manual_traffic_input|prediction_session|dynamic_routing|congestion)_full$'
+        run: ctest --test-dir build --output-on-failure -E '^test_(window_forecaster|traffic_window|traffic_feed|manual_traffic_input|prediction_session|dynamic_routing|congestion|application_session)_full$'
       - name: Full historical window inference equivalence
         run: ./build/test_window_forecaster --full
       - name: Full rolling historical window equivalence
@@ -84,6 +84,27 @@ jobs:
         run: |
           ./build/congestion_demo | tee build/congestion_demo.txt
           grep -F 'CONGESTION_DEMO_COMPLETE historical=8 manual=15 recovered=true reset=true' build/congestion_demo.txt
+      - name: Full application selection verification
+        run: ./build/test_application_session --full
+      - name: All twelve application mode demonstrations
+        run: |
+          for model in persistence lr nn; do
+            for horizon in 15 30; do
+              historical="build/application_historical_${model}_${horizon}.txt"
+              manual="build/application_manual_${model}_${horizon}.txt"
+              ./build/application_selection_demo --mode historical --model "$model" --horizon "$horizon" --from R2 --to R6 --row 34264 --interval-ms 100 > "$historical"
+              grep -F 'APPLICATION_DEMO_COMPLETE' "$historical" | grep -F 'frames=8 ended=true'
+              grep -F 'APPLICATION_RESET models_ready=true frames=0' "$historical"
+              ./build/application_selection_demo --mode manual --model "$model" --horizon "$horizon" --from R2 --to R6 < tests/application_selection_input.txt > "$manual"
+              grep -F 'APPLICATION_DEMO_COMPLETE' "$manual" | grep -F 'frames=15 ended=false'
+              grep -F 'APPLICATION_REJECT unchanged_frames=9' "$manual"
+              grep -F 'APPLICATION_RESET models_ready=true frames=0' "$manual"
+            done
+          done
+          cat build/application_historical_nn_15.txt build/application_manual_persistence_15.txt
+          ./build/application_selection_demo --mode manual --model nn --horizon 30 --from R2 --to R6 < /dev/null > build/application_eof.txt
+          grep -F 'frames=0 ended=false' build/application_eof.txt
+          ./build/application_selection_demo --help
       - name: Mathematical unit test details
         run: ./build/test_math_utils
 
