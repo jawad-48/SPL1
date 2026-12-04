@@ -234,6 +234,7 @@ static void fullTests() {
             check((w.state==WindowState::Ready)==expected && w.latestTimestamp==t,"direct readiness");
             if(expected) {
                 ++ready;
+                check(w.window.observations.size()==6,"direct window size");
                 if(interrupted[s]) {++recoveries; interrupted[s]=false;}
                 for(size_t i=0;i<6;++i)
                     check(w.window.observations[i].timestamp==direct.observations[i].timestamp &&
