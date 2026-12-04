@@ -20,8 +20,8 @@ static TrafficSeries fixture() {
     series.sensors=dp::SELECTED_SENSORS;
     series.speeds.resize(6);
     series.status.resize(6);
-    long long first;
-    dp::parseTimestamp("2026-12-04 10:00:00",first);
+    long long first=0;
+    check(dp::parseTimestamp("2026-12-04 10:00:00",first),"valid fixture start time");
     for(int r=0;r<14;++r) {
         series.times.push_back(first+r*300);
         for(int s=0;s<6;++s) {
