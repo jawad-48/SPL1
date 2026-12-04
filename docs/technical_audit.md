@@ -156,3 +156,7 @@ Continuous historical/manual prediction sessions, shared immutable prepared mode
 ## Task 25 implementation scope
 
 Dynamic forecast-to-route adapter, explicit route availability, fastest and alternative waypoint updates, full historical route statistics and independent simple-path oracle. Congestion classification (Task 26) is out of scope.
+
+## Task 26 implementation scope
+
+Configurable fixed absolute-speed congestion labels, independent forecast and route display integration, full historical distributions, no alteration of graph weights or model outputs. Final mode selection (Task 27) is out of scope.
