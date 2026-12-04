@@ -268,3 +268,7 @@ After full-data setup, run `./build/dynamic_routing_demo` to see continuously up
 ## Congestion classification (Task 26)
 
 After full-data setup, run `./build/congestion_demo` to display forecast-speed labels and unchanged waypoint routes with upstream leg labels. See [classification documentation](docs/congestion_classification.md).
+
+## Model and input mode selection (Task 27)
+
+After full-data setup, run `./build/application_selection_demo --help` for explicit source/model/horizon/endpoint selection. For example, `./build/application_selection_demo --mode historical --model nn --horizon 15 --from R2 --to R6 --row 34264 --interval-ms 100`. For manual mode, use `--mode manual --model lr --horizon 30 --from R2 --to R6 < tests/application_selection_input.txt`. The reusable application session combines predictions, routes and congestion labels. See [mode selection documentation](docs/model_and_input_selection.md). The legacy `routing` command remains unchanged.
