@@ -144,3 +144,7 @@ Source-independent rolling sensor histories in `traffic_window.*`; bounded six-r
 ## Task 22 implementation scope
 
 Historical feed cursor, deterministic elapsed-time clock, rolling-window simulation and bounded full-data demonstration. Full sequential source/event/window/prediction equivalence. No changes to production routing or frozen models. See simulated_traffic_feed.md. Task 23 manual observation input is out of scope.
+
+## Task 23 implementation scope
+
+Manual synchronized frame parsing, canonical sensor normalization, atomic insertion, rolling-window integration and bounded forecasting demo. Full historical text-roundtrip equivalence. Task 24 continuous prediction session is out of scope.
