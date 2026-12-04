@@ -92,7 +92,54 @@ Unknown/Missing provenance. Eligibility flags are evaluator-only.
 Check final-origin forecasts without future targets and all twelve
 checkpoint bytes. No two-day fixture fallback.
 
-Actual verification results pending.
+## Verified execution results
+
+Implementation revision 8a1f827a42b62402b936db2d40750ea5edf62d71 passed both:
+- C++ regression: https://github.com/jawad-48/SPL1/actions/runs/47353729639
+- Full METR-LA: https://github.com/jawad-48/SPL1/actions/runs/47353729532
+
+Fixture CI registered 30 suites: 26 passed and four full-data-only suites
+were skipped as intended. Full CI passed all 26 regression suites and
+explicitly executed all four full-data tests and both demonstrations.
+No compiler warnings or errors were found in the reviewed logs.
+
+| Metric | Actual result |
+|---|---:|
+| Historical frames re-entered | 34,272 |
+| Sensor events re-entered | 205,632 |
+| Original measured events | 192,068 |
+| Original imputed events | 2,277 |
+| Manual valid events (Unknown provenance) | 194,345 |
+| Missing events | 11,287 |
+| Ready sensor-origins | 193,165 |
+| Not-ready sensor-origins | 12,467 |
+| Recoveries | 230 |
+| Held-out windows | 110,704 |
+| Forecast comparisons | 332,112 |
+| Maximum absolute prediction difference (mph) | 0 |
+| Final-origin predictions | 30 |
+| Unchanged frozen checkpoints | 12 |
+
+Actual manual demonstration output, with illustrative user-supplied inputs:
+NN, origin 2026-12-04 10:25:00, target 2026-12-04 10:40:00.
+R1 40.3470, R2 42.1193, R3 53.7650, R4 unavailable (missing history),
+R5 63.6450, R6 67.5566 mph. The demo reported
+MANUAL_DEMO_COMPLETE frames=6 available=5 unavailable=1.
+These are computed forecasts, not observed traffic measurements.
+
+Tasks 20, 21 and 22 each separately reproduced all 332,112 comparisons
+with zero difference. All 203 numerical gradient comparisons passed.
+Both original full LR reports and Task 19 comparison reports reproduced
+exactly, including prediction-file SHA-256
+`7bf752568e0c6565a296e6b6a470032706daa627cfc5b43e42f4dfd931301bc7`.
+All 118 historical routing diagnostics lines matched Task 22 after stripping
+log timestamps. The second-best waypoint sequence remained available.
+Full CI used the existing checksum-verified setup, with no sample fallback.
+The existing CI neural-training step reproduces frozen models for verification
+only; manual observations do not change or tune deployed model parameters.
+Execution evidence is from GitHub Actions, not an independent local build.
+The demonstration is verified through piped standard input, not a separate
+human-operated terminal session.
 
 ## Complexity and limitations
 
