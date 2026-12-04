@@ -128,3 +128,13 @@ add_spl_test(test_traffic_feed traffic_feed)
 add_test(NAME test_traffic_feed_full COMMAND test_traffic_feed --full)
 set_tests_properties(test_traffic_feed_full PROPERTIES
     WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}" RUN_SERIAL TRUE SKIP_RETURN_CODE 77)
+
+add_library(manual_traffic_input STATIC src/manual_traffic_input.cpp)
+target_link_libraries(manual_traffic_input PUBLIC traffic_feed)
+add_executable(manual_traffic_demo src/manual_traffic_demo.cpp)
+target_link_libraries(manual_traffic_demo PRIVATE manual_traffic_input)
+add_dependencies(applications manual_traffic_demo)
+add_spl_test(test_manual_traffic_input manual_traffic_input)
+add_test(NAME test_manual_traffic_input_full COMMAND test_manual_traffic_input --full)
+set_tests_properties(test_manual_traffic_input_full PROPERTIES
+    WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}" RUN_SERIAL TRUE SKIP_RETURN_CODE 77)
