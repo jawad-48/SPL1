@@ -89,7 +89,61 @@ The constructor is the only preparation path in SessionModels; all twelve
 sessions and their resets use the same const model reference.
 Fixture data is only for isolated tests, not learned preparation.
 
-Actual verification results pending.
+## Verified execution results
+
+Corrected implementation revision 43f2d19d6df3719fe4821edfee3775b546f458e9
+passed both required workflows:
+- C++ regression: https://github.com/jawad-48/SPL1/actions/runs/47389792933
+- Full METR-LA: https://github.com/jawad-48/SPL1/actions/runs/47389792895
+
+Fixture CI registered 32 suites: 27 passed and five full-data-only suites
+were skipped as intended. Full CI passed all 27 regression suites and
+explicitly executed the five full-data suites and all demonstrations.
+An initial compiler warning about an unchecked fixture timestamp parse was
+corrected; the corrected logs contain no compiler warnings or errors.
+
+| Metric | Actual result |
+|---|---:|
+| Historical frames per configuration | 34,272 |
+| Sensor-origin events per configuration | 205,632 |
+| Ready sensor-origins | 193,165 |
+| Not-ready sensor-origins | 12,467 |
+| Missing events | 11,287 |
+| Recoveries | 230 |
+| Eligible held-out windows | 110,704 |
+| Exact held-out forecast comparisons | 332,112 |
+| Historical/manual forecast-result comparisons (including unavailable) | 1,233,792 |
+| Maximum absolute prediction difference (mph) | 0 |
+| Final-origin predictions | 30 |
+| Unchanged frozen checkpoints | 12 |
+
+The source comparison count is 34,272 frames times six sensors times
+six method/horizon configurations, comparing the historical session
+against the manual session. It includes unavailable results; it does
+not represent 1,233,792 available numerical forecasts.
+
+Actual demo: historical NN 15-minute final origin 2012-06-27 23:55:00,
+target 2012-06-28 00:10:00: R1 65.2682 mph, R2 64.7832, R3 64.5328,
+R4 unavailable, R5 68.4117, R6 63.5624. Historical replay terminated
+after eight accepted frames; reset published a fresh first frame.
+Illustrative manual LR 30-minute forecasts: R4 was 48.8914 mph at
+origin 10:25; became unavailable after missing frame 7 (10:30);
+malformed R6 input was rejected with accepted count unchanged at seven;
+R4 recovered to 54.9261 mph at origin 11:00 (frame 13), target 11:30.
+The demo ended with 14 manual frames and reset without model reloading.
+All values above are computed forecasts, not measured future speeds.
+
+Task 20, 21, 22 and 23 each separately reproduced 332,112 exact
+held-out predictions. All 203 gradient comparisons passed. Both original
+full LR reports and Task 19 comparison reports reproduced exactly, with
+prediction-file SHA-256
+`7bf752568e0c6565a296e6b6a470032706daa627cfc5b43e42f4dfd931301bc7`.
+All 118 historical routing diagnostic lines matched Task 23 after
+stripping log timestamps. Second-best waypoint functionality remained
+available. Full CI used checksum-verified data; the existing neural
+training CI step verifies reproduction of frozen models, not changes to
+deployed checkpoints. Execution evidence is from GitHub Actions, not a
+separate local build or human-operated terminal session.
 
 ## Complexity and limitations
 
