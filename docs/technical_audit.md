@@ -160,3 +160,7 @@ Dynamic forecast-to-route adapter, explicit route availability, fastest and alte
 ## Task 26 implementation scope
 
 Configurable fixed absolute-speed congestion labels, independent forecast and route display integration, full historical distributions, no alteration of graph weights or model outputs. Final mode selection (Task 27) is out of scope.
+
+## Task 27 implementation scope
+
+Explicit validated model/input/horizon selection and coherent application snapshots, immutable model reuse, source-specific configuration, historical and manual demonstration, all twelve combinations through the full historical/manual pipeline. Legacy routing CLI contracts remain unchanged. Final CLI orchestration (Task 28) is out of scope.
