@@ -148,3 +148,13 @@ add_spl_test(test_prediction_session prediction_session)
 add_test(NAME test_prediction_session_full COMMAND test_prediction_session --full)
 set_tests_properties(test_prediction_session_full PROPERTIES
     WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}" RUN_SERIAL TRUE SKIP_RETURN_CODE 77)
+
+add_library(dynamic_routing STATIC src/dynamic_routing.cpp)
+target_link_libraries(dynamic_routing PUBLIC prediction_session routing_core)
+add_executable(dynamic_routing_demo src/dynamic_routing_demo.cpp)
+target_link_libraries(dynamic_routing_demo PRIVATE dynamic_routing)
+add_dependencies(applications dynamic_routing_demo)
+add_spl_test(test_dynamic_routing dynamic_routing)
+add_test(NAME test_dynamic_routing_full COMMAND test_dynamic_routing --full)
+set_tests_properties(test_dynamic_routing_full PROPERTIES
+    WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}" RUN_SERIAL TRUE SKIP_RETURN_CODE 77)
