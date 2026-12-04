@@ -260,3 +260,7 @@ After full-data setup, run `./build/manual_traffic_demo` or `./build/manual_traf
 ## Continuous prediction session (Task 24)
 
 After full-data setup, run `./build/prediction_session_demo` for bounded historical and illustrative manual updates with shared prepared models. See [continuous session documentation](docs/continuous_prediction_session.md).
+
+## Dynamic routing (Task 25)
+
+After full-data setup, run `./build/dynamic_routing_demo` to see continuously updated best and alternative waypoint routes. See [dynamic routing documentation](docs/dynamic_routing.md).
