@@ -32,7 +32,8 @@ struct SessionUpdate {
 class SessionModels {
 public:
     explicit SessionModels(const TrafficSeries& fullSeries);
-    const WindowForecaster& forecaster() const { return forecaster_; }
+    const WindowForecaster& forecaster() const & { return forecaster_; }
+    const WindowForecaster& forecaster() const && = delete;
 private:
     WindowForecaster forecaster_;
 };
