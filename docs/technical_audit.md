@@ -168,3 +168,7 @@ Explicit validated model/input/horizon selection and coherent application snapsh
 ## Task 28 implementation scope
 
 Separate continuous routing executable and stream-based controller, shared snapshot renderer (also used by Task 27 demonstration), deterministic historical controls, validated manual input and explicit reset/termination; bounded all-mode CLI verification with existing full pipeline regression. Legacy routing contracts preserved. Comprehensive integration testing (Task 29) is out of scope.
+
+## Task 29 implementation scope
+
+Audit all forty prior registered suites; verify application metadata, clock and session independence, cross-source workflows, routing oracle, policy separation and chronological isolation. Reproduce and correct absolute historical grid validation and empty CLI clock initialization defects. Preserve earlier full-dataset numerical contracts. GUI-facing ownership and integration documented; GUI implementation is out of scope.
