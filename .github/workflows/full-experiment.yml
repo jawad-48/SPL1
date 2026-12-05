@@ -1,7 +1,7 @@
 name: Full METR-LA experiment
 on:
   push:
-    branches: [feature/full-dataset-baseline, feature/full-data-defaults, feature/full-routing-audit, feature/math-foundation, feature/neural-initialization, feature/neural-forward, feature/neural-backpropagation, feature/neural-training, feature/neural-validation, feature/neural-correctness, feature/neural-full-training, feature/forecast-comparison, feature/unified-window-inference, feature/rolling-traffic-window, feature/simulated-traffic-feed, feature/manual-traffic-input, feature/continuous-prediction-session, feature/dynamic-routing, feature/congestion-classification, feature/model-input-selection, feature/continuous-cli]
+    branches: [feature/full-dataset-baseline, feature/full-data-defaults, feature/full-routing-audit, feature/math-foundation, feature/neural-initialization, feature/neural-forward, feature/neural-backpropagation, feature/neural-training, feature/neural-validation, feature/neural-correctness, feature/neural-full-training, feature/forecast-comparison, feature/unified-window-inference, feature/rolling-traffic-window, feature/simulated-traffic-feed, feature/manual-traffic-input, feature/continuous-prediction-session, feature/dynamic-routing, feature/congestion-classification, feature/model-input-selection, feature/continuous-cli, feature/application-integration]
   workflow_dispatch:
 permissions:
   contents: read
@@ -51,7 +51,7 @@ jobs:
       - name: Full historical route diversity
         run: ./build/route_diagnostics
       - name: Regression tests
-        run: ctest --test-dir build --output-on-failure -E '^test_(window_forecaster|traffic_window|traffic_feed|manual_traffic_input|prediction_session|dynamic_routing|congestion|application_session|continuous_cli)_full$'
+        run: ctest --test-dir build --output-on-failure -E '^test_(window_forecaster|traffic_window|traffic_feed|manual_traffic_input|prediction_session|dynamic_routing|congestion|application_session|continuous_cli|application_integration)_full$'
       - name: Full historical window inference equivalence
         run: ./build/test_window_forecaster --full
       - name: Full rolling historical window equivalence
@@ -119,6 +119,11 @@ jobs:
           grep -F 'CLI_COMPLETE frames=12 session_frames=8 ended=true reason=quit' build/cli_controls.txt
           grep -F 'CLI_RESET frames=0 models_ready=true' build/cli_controls.txt
           cat build/cli_historical.txt build/cli_manual.txt build/cli_manual_errors.txt
+      - name: Backend lifecycle and integration scenarios
+        run: |
+          ./build/test_application_lifecycle
+          ./build/test_application_integration
+          ./build/test_application_integration --full
       - name: Mathematical unit test details
         run: ./build/test_math_utils
 
