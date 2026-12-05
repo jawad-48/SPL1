@@ -164,3 +164,7 @@ Configurable fixed absolute-speed congestion labels, independent forecast and ro
 ## Task 27 implementation scope
 
 Explicit validated model/input/horizon selection and coherent application snapshots, immutable model reuse, source-specific configuration, historical and manual demonstration, all twelve combinations through the full historical/manual pipeline. Legacy routing CLI contracts remain unchanged. Final CLI orchestration (Task 28) is out of scope.
+
+## Task 28 implementation scope
+
+Separate continuous routing executable and stream-based controller, shared snapshot renderer (also used by Task 27 demonstration), deterministic historical controls, validated manual input and explicit reset/termination; bounded all-mode CLI verification with existing full pipeline regression. Legacy routing contracts preserved. Comprehensive integration testing (Task 29) is out of scope.
