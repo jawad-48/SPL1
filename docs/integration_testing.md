@@ -95,7 +95,60 @@ INTEGRATION_FRESH_CLOCK=false result=0 frames=0.
    Nonempty or mismatching sessions still reject. This does not reprepare
    models. Normal fresh startup and established CLI output remain unchanged.
 
-Actual verification results pending.
+## Actual verification results
+
+Corrected implementation revision fe8f6f417778e5b8ba9bff80a189391786a2805a
+passed [regression CI](https://github.com/jawad-48/SPL1/actions/runs/47519812816)
+and [full METR-LA CI](https://github.com/jawad-48/SPL1/actions/runs/47519812818).
+The corrected fixture regression executed 33 compatible suites successfully
+and intentionally skipped ten full-only suites (43 registered); full CI
+explicitly executed the ten full-only tests and the 33 regression suites.
+No compiler warnings or errors were found in the corrected logs.
+
+Actual new test output:
+    INTEGRATION_OFF_GRID_REJECTED=true
+    INTEGRATION_FRESH_CLOCK=true result=0 frames=1
+    INTEGRATION_FIXTURE frames=64 assertions=6236 route_checks=35 direct_checks=168 rejected=8
+    INTEGRATION_FULL configurations=12 frames=107 assertions=8836 route_checks=56 direct_checks=210 cutoff_available=6 future_isolation=true
+
+The snapshot counts represent calls to the new invariant checker, not
+all frames processed by the older harnesses or all operations in the new
+tests. The new full test includes 48 historical and 48 manual final-window
+snapshots across twelve configurations, ten historical cutoff snapshots
+and one first-row snapshot; the cutoff comparison also advances a separate
+ten-frame reference session. The route_checks count includes reachable
+best and alternative route results whose legs and total ETA were checked.
+The independent simple-path oracle is applied at each invariant-checked
+snapshot. direct_checks counts ready windows compared to direct inference.
+The six available predictions at the cutoff and the future-isolation
+comparison are actual full-data results. The fixture test rejects eight
+malformed or temporally invalid submissions without changing state.
+The assertions are executed check() calls, not formal code coverage.
+
+Full-data regression reproduced the established protocol: 119 days,
+34,272 timestamps and six sensors, 70/15/15 chronological partitioning,
+causal missing treatment, measured-only targets and the frozen models.
+All 203 numerical gradients passed. Tasks 20-24 each reproduced 332,112
+held-out forecasts at zero maximum absolute difference; Task 24 retained
+1,233,792 cross-source comparisons. Task 25 retained 411,264 dynamic
+routing updates and 34,434 oracle checks. Task 26 retained 1,233,792 labels,
+205,632 route views and 307,090 route-leg labels. Task 27 retained twelve
+configurations, 411,264 frames, 1,233,792 source and 1,233,792 reference
+comparisons, and 411,264 route comparisons. Task 28 retained twelve CLI
+configurations, 138 bounded frames, 828 sensor rows and 276 route views.
+All earlier dynamic-routing, congestion and application/CLI statistic
+lines matched the Task 28 logs, and all 118 legacy route diagnostic lines
+matched exactly after removing CI timestamps. Both LR reports and
+Task 19 comparison reports were reproduced, with prediction SHA-256
+7bf752568e0c6565a296e6b6a470032706daa627cfc5b43e42f4dfd931301bc7.
+The existing full harnesses verified all twelve checkpoint files remained
+byte-identical; the new integration uses the immutable owner without
+independent instrumentation of preparation call counts. Model reuse also
+follows the API structure, which exposes no mutable preparation operation.
+Existing tests and demonstrations cover the wider set of numerical,
+parser, CLI and checkpoint error cases; this new harness intentionally
+does not independently duplicate all of them. Verification evidence is
+from GitHub Actions, not an independent local build.
 
 ## Reproduce
 
