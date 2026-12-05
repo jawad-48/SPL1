@@ -191,3 +191,8 @@ set_tests_properties(test_continuous_cli_full PROPERTIES
     WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}" RUN_SERIAL TRUE SKIP_RETURN_CODE 77)
 
 add_spl_test(test_application_lifecycle continuous_cli)
+
+add_spl_test(test_application_integration continuous_cli)
+add_test(NAME test_application_integration_full COMMAND test_application_integration --full)
+set_tests_properties(test_application_integration_full PROPERTIES
+    WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}" RUN_SERIAL TRUE SKIP_RETURN_CODE 77)
