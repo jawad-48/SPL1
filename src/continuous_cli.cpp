@@ -149,11 +149,19 @@ static void controls(ostream& out,ObservationSource source) {
 int runContinuousSession(ApplicationSession& app,const ContinuousCliOptions& options,
                          istream& in,ostream& out,ostream& err) {
     try {
-        if(describeSelection(app.config())!=describeSelection(options.application) ||
-           (options.frameLimit && *options.frameLimit==0) ||
-           app.framesAccepted()!=0 || app.latest())
-            throw invalid_argument("controller requires a fresh matching application configuration");
+        const auto requested=validateApplicationConfig(options.application);
         const auto config=app.config();
+        if(requested.source!=config.source || requested.method!=config.method ||
+           requested.horizonSteps!=config.horizonSteps || requested.from!=config.from ||
+           requested.to!=config.to || requested.startRow!=config.startRow ||
+           requested.startTime!=config.startTime || requested.intervalMs!=config.intervalMs ||
+           requested.congestion.moderateAtMph!=config.congestion.moderateAtMph ||
+           requested.congestion.freeFlowAtMph!=config.congestion.freeFlowAtMph ||
+           requested.routing.minSpeedMph!=config.routing.minSpeedMph ||
+           (options.frameLimit && *options.frameLimit==0) || app.framesAccepted()!=0 || app.latest()) {
+            err<<"CLI_ERROR controller requires a fresh matching application configuration\n";
+            return 2;
+        }
         const bool historical=config.source==ObservationSource::Historical;
         const bool automatic=historical && (options.noninteractive || options.frameLimit.has_value());
         size_t published=0;
@@ -208,13 +216,13 @@ int runContinuousSession(ApplicationSession& app,const ContinuousCliOptions& opt
                     const bool hasValue=static_cast<bool>(cmd>>value);
                     if((action!="step" && action!="elapsed") || (cmd>>extra) ||
                        (action=="elapsed" && !hasValue)) {
-                        err<<"COMMAND_ERROR expected step [N] or elapsed MS\n";continue;
+                        err<<"COMMAND_ERROR expected step [N] or elapsed MS\n";requireOutput(err);continue;
                     }
                     long long n=1;
                     try {
                         if(hasValue) n=nonnegativeInteger(value);
                         if(action=="step" && n==0) throw invalid_argument("step count must be positive");
-                    } catch(const invalid_argument& e) {err<<"COMMAND_ERROR "<<e.what()<<'\n';continue;}
+                    } catch(const invalid_argument& e) {err<<"COMMAND_ERROR "<<e.what()<<'\n';requireOutput(err);continue;}
                     if(paused) out<<"CLI_PAUSED no frames advanced\n";
                     else if(app.state()==SessionState::Ended) out<<"CLI_END historical dataset exhausted; reset or quit\n";
                     else {
