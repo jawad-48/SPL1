@@ -280,3 +280,7 @@ After full-data setup, run `./build/continuous_routing --help`. Example: `./buil
 ## Backend integration gate (Task 29)
 
 Run `ctest --test-dir build --output-on-failure` for regression suites. After `setup_full_data`, run `./build/test_application_integration --full` for focused full-data lifecycle, cutoff and cross-source scenarios. See [integration testing](docs/integration_testing.md) and [GUI readiness](docs/gui_readiness.md). The complete 119-day equivalence harness remains `./build/test_application_session --full`. GUI development is separate and subject to supervisor-approved framework selection.
+
+## Task 30 GUI preparation (approval pending)
+
+See [GUI foundation](docs/gui_foundation.md) for the framework evaluation and framework-independent owner. No graphical executable or approved toolkit is present on this preparation branch. The default headless build remains available; `SPL1_BUILD_GUI=ON` intentionally rejects until the approval gate and implementation are complete.
