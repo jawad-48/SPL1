@@ -1,7 +1,7 @@
 name: Full METR-LA experiment
 on:
   push:
-    branches: [feature/full-dataset-baseline, feature/full-data-defaults, feature/full-routing-audit, feature/math-foundation, feature/neural-initialization, feature/neural-forward, feature/neural-backpropagation, feature/neural-training, feature/neural-validation, feature/neural-correctness, feature/neural-full-training, feature/forecast-comparison, feature/unified-window-inference, feature/rolling-traffic-window, feature/simulated-traffic-feed, feature/manual-traffic-input, feature/continuous-prediction-session, feature/dynamic-routing, feature/congestion-classification, feature/model-input-selection]
+    branches: [feature/full-dataset-baseline, feature/full-data-defaults, feature/full-routing-audit, feature/math-foundation, feature/neural-initialization, feature/neural-forward, feature/neural-backpropagation, feature/neural-training, feature/neural-validation, feature/neural-correctness, feature/neural-full-training, feature/forecast-comparison, feature/unified-window-inference, feature/rolling-traffic-window, feature/simulated-traffic-feed, feature/manual-traffic-input, feature/continuous-prediction-session, feature/dynamic-routing, feature/congestion-classification, feature/model-input-selection, feature/continuous-cli]
   workflow_dispatch:
 permissions:
   contents: read
@@ -51,7 +51,7 @@ jobs:
       - name: Full historical route diversity
         run: ./build/route_diagnostics
       - name: Regression tests
-        run: ctest --test-dir build --output-on-failure -E '^test_(window_forecaster|traffic_window|traffic_feed|manual_traffic_input|prediction_session|dynamic_routing|congestion|application_session)_full$'
+        run: ctest --test-dir build --output-on-failure -E '^test_(window_forecaster|traffic_window|traffic_feed|manual_traffic_input|prediction_session|dynamic_routing|congestion|application_session|continuous_cli)_full$'
       - name: Full historical window inference equivalence
         run: ./build/test_window_forecaster --full
       - name: Full rolling historical window equivalence
@@ -105,6 +105,20 @@ jobs:
           ./build/application_selection_demo --mode manual --model nn --horizon 30 --from R2 --to R6 < /dev/null > build/application_eof.txt
           grep -F 'frames=0 ended=false' build/application_eof.txt
           ./build/application_selection_demo --help
+      - name: Full-data continuous CLI verification
+        run: ./build/test_continuous_cli --full
+      - name: Continuous CLI executable demonstrations
+        run: |
+          ./build/continuous_routing --help
+          ./build/continuous_routing --mode historical --model nn --horizon 15 --from R2 --to R6 --row 34264 --frames 8 --noninteractive > build/cli_historical.txt
+          grep -F 'CLI_COMPLETE frames=8 session_frames=8 ended=true reason=end-of-data' build/cli_historical.txt
+          ./build/continuous_routing --mode manual --model persistence --horizon 15 --from R2 --to R6 --noninteractive < tests/application_selection_input.txt > build/cli_manual.txt 2> build/cli_manual_errors.txt
+          grep -F 'CLI_COMPLETE frames=15 session_frames=15 ended=false reason=eof' build/cli_manual.txt
+          grep -F 'CLI_REJECT unchanged_frames=9' build/cli_manual_errors.txt
+          printf 'step 2\npause\nstep 3\nresume\nelapsed 200\nreset\nstep 8\nquit\n' | ./build/continuous_routing --mode historical --model lr --horizon 30 --from R2 --to R6 --row 34264 --interval-ms 100 > build/cli_controls.txt
+          grep -F 'CLI_COMPLETE frames=12 session_frames=8 ended=true reason=quit' build/cli_controls.txt
+          grep -F 'CLI_RESET frames=0 models_ready=true' build/cli_controls.txt
+          cat build/cli_historical.txt build/cli_manual.txt build/cli_manual_errors.txt
       - name: Mathematical unit test details
         run: ./build/test_math_utils
 
