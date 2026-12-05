@@ -105,7 +105,58 @@ Task 27's separate complete 119-day harness remains the full pipeline
 equivalence test. CI also invokes the actual continuous_routing executable
 in historical and manual modes.
 
-Actual verification results pending.
+## Actual verification results
+
+Implementation revision 2f62af0b0a1c3805acbf15fee102259f864cedb1 passed
+[regression CI](https://github.com/jawad-48/SPL1/actions/runs/47505671486)
+and [full METR-LA CI](https://github.com/jawad-48/SPL1/actions/runs/47505671541).
+All 31 fixture-compatible and nine full-only suites passed across both
+workflows (40 registered), with no compiler warnings/errors found.
+The twelve stream-controller configurations each passed all frame, sensor,
+route and leg presentation comparisons against direct application results:
+    CLI_EQUIVALENCE configurations=12 frames=138 sensor_rows=828 route_views=276
+
+Each of the six historical runs displayed eight frames, and each of the
+six manual runs displayed fifteen accepted frames. This is a bounded
+CLI comparison; the separate Task 27 harness exercised 411,264 frames
+over all 119 days across twelve configurations.
+
+Actual standalone executable results:
+    CLI_COMPLETE frames=8 session_frames=8 ended=true reason=end-of-data
+    CLI_COMPLETE frames=15 session_frames=15 ended=false reason=eof
+    CLI_REJECT unchanged_frames=9 reason=invalid speed for R1
+    CLI_RESET frames=0 models_ready=true
+    CLI_COMPLETE frames=12 session_frames=8 ended=true reason=quit
+
+The last line is the interactive LR 30-minute historical control demo:
+two steps, pause, blocked steps, resume, elapsed 200 ms, reset, eight
+steps, quit. It published all twelve frames across the reset, retained
+the prepared models and ended without wrapping.
+
+Actual illustrative manual persistence 15-minute output excerpt:
+    FRAME 7 origin=2026-12-04 10:30:00 target=2026-12-04 10:45:00 mode=manual model=persistence horizon=15 ended=false
+      R1 (716328) observed=80.0000 mph status=U window=6/6 ready forecast=80.0000 mph label=free-flowing
+      R2 (716331) observed=40.0000 mph status=U window=6/6 ready forecast=40.0000 mph label=moderate
+      best: R2 (716331) -> R1 (716328) -> R6 (773062) ETA=1.9543 min
+      alternative: R2 (716331) -> R6 (773062) ETA=3.0938 min
+
+Frames 6 and 8 used direct R2->R6, ETA 3.0938 min. Frame 9 had missing
+R2 and R4, unavailable forecasts and route, and no stale ETA. The rejected
+retry left frame count at nine; frame 15 recovered the direct route.
+The raw manual readings are illustrative, not measured live traffic.
+
+All prior regression evidence reproduced: 203 gradient checks, five sets
+of 332,112 exact held-out predictions (Tasks 20-24), 1,233,792 Task 24
+source comparisons, Task 25's 411,264 updates and 34,434 oracle checks,
+Task 26's 1,233,792 classifications, 205,632 route views and 307,090
+leg labels, and Task 27's 411,264 application frames with 1,233,792 source
+and 1,233,792 reference comparisons. All prior dynamic-routing,
+classification and application statistics and 118 legacy diagnostic lines
+matched exactly after removing CI timestamps. All twelve frozen checkpoints,
+both original LR reports, Task 19 comparison reports and prediction hash
+7bf752568e0c6565a296e6b6a470032706daa627cfc5b43e42f4dfd931301bc7
+remained unchanged. Verification was performed in GitHub Actions,
+not an independent local build.
 
 ## Complexity and limits
 Each rendered frame adds O(S+L) output work and storage to the existing
