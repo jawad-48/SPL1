@@ -4,6 +4,12 @@ project(SPL1 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
+
+# Framework approval is pending; never silently pretend a GUI was built.
+option(SPL1_BUILD_GUI "Build the supervisor-approved graphical application" OFF)
+if(SPL1_BUILD_GUI)
+    message(FATAL_ERROR "SPL1_BUILD_GUI is not yet available: supervisor GUI framework approval and window implementation are pending.")
+endif()
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
 endif()
@@ -195,4 +201,12 @@ add_spl_test(test_application_lifecycle continuous_cli)
 add_spl_test(test_application_integration continuous_cli)
 add_test(NAME test_application_integration_full COMMAND test_application_integration --full)
 set_tests_properties(test_application_integration_full PROPERTIES
+    WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}" RUN_SERIAL TRUE SKIP_RETURN_CODE 77)
+
+# Framework-independent preparation for the future graphical application.
+add_library(gui_application STATIC src/gui/gui_application.cpp)
+target_link_libraries(gui_application PUBLIC application_session)
+add_spl_test(test_gui_application gui_application)
+add_test(NAME test_gui_application_full COMMAND test_gui_application --full)
+set_tests_properties(test_gui_application_full PROPERTIES
     WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}" RUN_SERIAL TRUE SKIP_RETURN_CODE 77)
