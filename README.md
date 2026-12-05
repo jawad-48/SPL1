@@ -276,3 +276,7 @@ After full-data setup, run `./build/application_selection_demo --help` for expli
 ## Continuous predictive routing CLI (Task 28)
 
 After full-data setup, run `./build/continuous_routing --help`. Example: `./build/continuous_routing --mode historical --model nn --horizon 15 --from R2 --to R6 --row 34264 --frames 8`. Without `--frames` or `--noninteractive`, historical mode accepts `step [N]`, `elapsed MS`, `pause`, `resume`, `reset`, `quit`. Manual example: `./build/continuous_routing --mode manual --model persistence --horizon 15 --from R2 --to R6 --noninteractive < tests/application_selection_input.txt`. See [continuous CLI documentation](docs/continuous_cli.md). The legacy `routing` executable is unchanged.
+
+## Backend integration gate (Task 29)
+
+Run `ctest --test-dir build --output-on-failure` for regression suites. After `setup_full_data`, run `./build/test_application_integration --full` for focused full-data lifecycle, cutoff and cross-source scenarios. See [integration testing](docs/integration_testing.md) and [GUI readiness](docs/gui_readiness.md). The complete 119-day equivalence harness remains `./build/test_application_session --full`. GUI development is separate and subject to supervisor-approved framework selection.
