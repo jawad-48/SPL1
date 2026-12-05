@@ -178,3 +178,14 @@ add_spl_test(test_application_session application_session)
 add_test(NAME test_application_session_full COMMAND test_application_session --full)
 set_tests_properties(test_application_session_full PROPERTIES
     WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}" RUN_SERIAL TRUE SKIP_RETURN_CODE 77)
+
+add_library(continuous_cli STATIC src/continuous_cli.cpp)
+target_link_libraries(continuous_cli PUBLIC application_session)
+target_link_libraries(application_selection_demo PRIVATE continuous_cli)
+add_executable(continuous_routing src/continuous_main.cpp)
+target_link_libraries(continuous_routing PRIVATE continuous_cli)
+add_dependencies(applications continuous_routing)
+add_spl_test(test_continuous_cli continuous_cli)
+add_test(NAME test_continuous_cli_full COMMAND test_continuous_cli --full)
+set_tests_properties(test_continuous_cli_full PROPERTIES
+    WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}" RUN_SERIAL TRUE SKIP_RETURN_CODE 77)
