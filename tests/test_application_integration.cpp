@@ -173,7 +173,7 @@ static TrafficSeries fixture() {
         s.times.push_back(t+r*300);
         for(size_t i=0;i<6;++i) {
             bool missing=(r==8 && i==1)||(r==10 && (i==0 || i==5));
-            double v=i==0?(r==6?80:r==7?nextafter(30.0,0.0):30):i==1?40:i==5?50:55;
+            double v=i==0?(r==5?40:r==6?80:r==7?nextafter(30.0,0.0):30):i==1?40:i==5?50:55;
             s.speeds[i].push_back(missing?dp::NAN_VALUE:v);
             s.status[i].push_back(missing?dp::ObservationStatus::Missing:dp::ObservationStatus::Measured);
         }
@@ -213,7 +213,7 @@ static void fixtureTests() {
         invariant(*a,c,roads,f,s.rows());invariant(*b.snapshot,m,roads,f,s.rows());
         equivalent(*a,*b.snapshot,false);
         if(row<10) equivalent(*a,updates[row]);
-        if(row==5) check(a->classified.route.best.etaMinutes==a->classified.route.alternative.etaMinutes,"equal cost alternatives");
+        if(row==5) check(close(a->classified.route.best.etaMinutes,a->classified.route.alternative.etaMinutes),"equal cost alternatives");
         if(row==6) check(a->classified.route.best.path==vector<string>{ids[1],ids[0],ids[5]},"via");
         if(row==8) check(!a->classified.route.best.reachable,"source missing");
         if(row==14) check(a->classified.route.best.reachable && !a->prediction.predictions[0].available &&
