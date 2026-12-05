@@ -162,6 +162,10 @@ int runContinuousSession(ApplicationSession& app,const ContinuousCliOptions& opt
             err<<"CLI_ERROR controller requires a fresh matching application configuration\n";
             return 2;
         }
+        // No accepted frames does not imply an untouched clock: a caller may
+        // have paused or supplied a partial interval. Start a fresh controller
+        // with its configured reset state before accepting commands.
+        app.reset();
         const bool historical=config.source==ObservationSource::Historical;
         const bool automatic=historical && (options.noninteractive || options.frameLimit.has_value());
         size_t published=0;
