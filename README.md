@@ -272,3 +272,7 @@ After full-data setup, run `./build/congestion_demo` to display forecast-speed l
 ## Model and input mode selection (Task 27)
 
 After full-data setup, run `./build/application_selection_demo --help` for explicit source/model/horizon/endpoint selection. For example, `./build/application_selection_demo --mode historical --model nn --horizon 15 --from R2 --to R6 --row 34264 --interval-ms 100`. For manual mode, use `--mode manual --model lr --horizon 30 --from R2 --to R6 < tests/application_selection_input.txt`. The reusable application session combines predictions, routes and congestion labels. See [mode selection documentation](docs/model_and_input_selection.md). The legacy `routing` command remains unchanged.
+
+## Continuous predictive routing CLI (Task 28)
+
+After full-data setup, run `./build/continuous_routing --help`. Example: `./build/continuous_routing --mode historical --model nn --horizon 15 --from R2 --to R6 --row 34264 --frames 8`. Without `--frames` or `--noninteractive`, historical mode accepts `step [N]`, `elapsed MS`, `pause`, `resume`, `reset`, `quit`. Manual example: `./build/continuous_routing --mode manual --model persistence --horizon 15 --from R2 --to R6 --noninteractive < tests/application_selection_input.txt`. See [continuous CLI documentation](docs/continuous_cli.md). The legacy `routing` executable is unchanged.
