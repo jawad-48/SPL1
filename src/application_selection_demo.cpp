@@ -1,37 +1,9 @@
-#include "application_session.h"
+#include "continuous_cli.h"
 #include <iomanip>
 
 using namespace std;
 using namespace baseline;
 
-static void showRoute(const routing::RouteResult& r,const string& reason,const vector<LegCongestion>& legs) {
-    if(!r.reachable) {cout<<"unavailable: "<<reason<<'\n'; return;}
-    for(const auto& id:r.path) cout<<id<<" ";
-    cout<<"ETA="<<r.etaMinutes<<" min\n";
-    for(const auto& leg:legs)
-        cout<<"    "<<leg.leg.from<<" -> "<<leg.leg.to<<" "<<congestionLabel(leg.level)
-            <<" ("<<leg.leg.minutes<<" min)\n";
-}
-static void display(const ApplicationSnapshot& a) {
-    const auto& p=a.prediction;
-    const auto& v=a.classified;
-    cout<<"FRAME "<<p.framesAccepted<<" origin="<<dp::formatTimestamp(p.originTime)
-        <<" target="<<dp::formatTimestamp(p.targetTime)
-        <<" mode="<<sourceName(p.source)<<" model="<<methodName(p.method)
-        <<" horizon="<<p.horizonSteps*5<<" ended="<<boolalpha<<a.historicalEnded<<'\n';
-    for(size_t s=0;s<p.predictions.size();++s) {
-        const auto& event=p.step.frame.events[s];
-        const auto& f=p.predictions[s];
-        cout<<"  "<<f.sensorId<<" observed=";
-        if(event.available) cout<<event.observation.speedMph; else cout<<"missing";
-        cout<<" status="<<static_cast<char>(event.status)<<" window="<<p.step.windows[s].count
-            <<" forecast=";
-        if(f.available) cout<<f.speedMph<<" mph"; else cout<<"unavailable: "<<f.reason;
-        cout<<" label="<<congestionLabel(v.traffic.sensors[s].level)<<'\n';
-    }
-    cout<<"  best: "; showRoute(v.route.best,v.route.reason,v.bestLegs);
-    cout<<"  alternative: "; showRoute(v.route.alternative,v.route.alternativeReason,v.alternativeLegs);
-}
 static void help() {
     cout<<"Usage: application_selection_demo --mode historical|manual --model persistence|lr|nn"
         <<" --horizon 15|30 --from SENSOR --to SENSOR\n"
@@ -56,7 +28,7 @@ int main(int argc,char** argv) {
         cout<<"Historical replay or user-supplied manual values; not live traffic. Labels are heuristic.\n";
         if(config.source==ObservationSource::Historical) {
             for(int i=0;i<8 && app.state()!=SessionState::Ended;++i)
-                for(const auto& result:app.advanceElapsed(config.intervalMs.value_or(1000))) display(result);
+                for(const auto& result:app.advanceElapsed(config.intervalMs.value_or(1000))) renderApplicationSnapshot(result,cout);
         } else {
             string time,line;
             while(app.framesAccepted()<15 && getline(cin,time)) {
@@ -68,7 +40,7 @@ int main(int argc,char** argv) {
                     cout<<"APPLICATION_REJECT unchanged_frames="<<app.framesAccepted()<<" reason="<<result.reason<<'\n';
                     continue;
                 }
-                display(*result.snapshot);
+                renderApplicationSnapshot(*result.snapshot,cout);
             }
             if(cin.bad()) throw runtime_error("manual input stream failed");
         }
