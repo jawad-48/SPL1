@@ -118,6 +118,14 @@ void ApplicationSession::configure(ApplicationConfig input) {
     SessionConfig session{c.method,c.horizonSteps,c.intervalMs.value_or(1000)};
     unique_ptr<PredictionSession> next;
     if(c.source==ObservationSource::Historical) {
+        // The routing snapshot requires absolute grid alignment and civil
+        // timestamps, not merely the feed's relative five-minute spacing.
+        const long long first=dp::daysFromCivil(1,1,1)*86400;
+        const long long last=dp::daysFromCivil(10000,1,1)*86400-1-1800;
+        if(!series_.times.empty() &&
+           (series_.times.front()%dp::STEP_SECONDS!=0 ||
+            series_.times.front()<first || series_.times.back()>last))
+            throw invalid_argument("historical application data must use supported five-minute grid timestamps");
         if(c.startTime) {
             auto it=lower_bound(series_.times.begin(),series_.times.end(),*c.startTime);
             if(it==series_.times.end() || *it!=*c.startTime)
