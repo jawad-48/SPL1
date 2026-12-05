@@ -172,3 +172,7 @@ Separate continuous routing executable and stream-based controller, shared snaps
 ## Task 29 implementation scope
 
 Audit all forty prior registered suites; verify application metadata, clock and session independence, cross-source workflows, routing oracle, policy separation and chronological isolation. Reproduce and correct absolute historical grid validation and empty CLI clock initialization defects. Preserve earlier full-dataset numerical contracts. GUI-facing ownership and integration documented; GUI implementation is out of scope.
+
+## Task 30 preparation — approval pending
+
+Recommend Qt Widgets subject to explicit supervisor approval. Prepare a nonmovable framework-independent owner and focused tests; no graphical dependency or window implementation is present. Keep Task 30 incomplete and the branch separate from main until approval and full graphical/backend verification.
