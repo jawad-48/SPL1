@@ -5,9 +5,34 @@ using namespace std;
 
 namespace baseline {
 
-void WindowForecaster::prepare(const TrafficSeries& series, const string& directory) {
-    if(series.rows()!=34272 || series.sensors!=dp::SELECTED_SENSORS || series.status.empty())
+// Structural compatibility with the frozen METR-LA experiment, not a
+// cryptographic verification of the processed files. setup_full_data
+// verifies the raw HDF5 checksum and independently validates preprocessing.
+static void validateFullSeries(const TrafficSeries& series) {
+    const size_t rows=34272, sensors=dp::SELECTED_SENSORS.size();
+    if(series.rows()!=rows || series.sensors!=dp::SELECTED_SENSORS ||
+       series.speeds.size()!=sensors || series.status.size()!=sensors)
         throw invalid_argument("full METR-LA series with provenance required");
+    const long long start=dp::daysFromCivil(2012,3,1)*86400;
+    for(size_t r=0;r<rows;++r)
+        if(series.times[r]!=start+static_cast<long long>(r)*dp::STEP_SECONDS)
+            throw invalid_argument("full METR-LA timeline must match the original 119-day five-minute grid");
+    for(size_t s=0;s<sensors;++s) {
+        if(series.speeds[s].size()!=rows || series.status[s].size()!=rows)
+            throw invalid_argument("full METR-LA sensor dimensions invalid");
+        for(size_t r=0;r<rows;++r) {
+            const auto status=series.status[s][r];
+            const double speed=series.speeds[s][r];
+            if(status==dp::ObservationStatus::Missing && isnan(speed)) continue;
+            if((status==dp::ObservationStatus::Measured || status==dp::ObservationStatus::Imputed) &&
+               isfinite(speed) && speed>0) continue;
+            throw invalid_argument("full METR-LA provenance must be measured, imputed or missing and agree with the speed");
+        }
+    }
+}
+
+void WindowForecaster::prepare(const TrafficSeries& series, const string& directory) {
+    validateFullSeries(series);
     vector<Models> models;
     for(int horizon:{3,6}) {
         for(size_t s=0;s<series.sensors.size();++s) {
