@@ -1,7 +1,7 @@
 name: Full METR-LA experiment
 on:
   push:
-    branches: [feature/full-dataset-baseline, feature/full-data-defaults, feature/full-routing-audit, feature/math-foundation, feature/neural-initialization, feature/neural-forward, feature/neural-backpropagation, feature/neural-training, feature/neural-validation, feature/neural-correctness, feature/neural-full-training, feature/forecast-comparison, feature/unified-window-inference, feature/rolling-traffic-window, feature/simulated-traffic-feed, feature/manual-traffic-input, feature/continuous-prediction-session, feature/dynamic-routing, feature/congestion-classification, feature/model-input-selection, feature/continuous-cli, feature/application-integration]
+    branches: [feature/full-dataset-baseline, feature/full-data-defaults, feature/full-routing-audit, feature/math-foundation, feature/neural-initialization, feature/neural-forward, feature/neural-backpropagation, feature/neural-training, feature/neural-validation, feature/neural-correctness, feature/neural-full-training, feature/forecast-comparison, feature/unified-window-inference, feature/rolling-traffic-window, feature/simulated-traffic-feed, feature/manual-traffic-input, feature/continuous-prediction-session, feature/dynamic-routing, feature/congestion-classification, feature/model-input-selection, feature/continuous-cli, feature/application-integration, feature/core-finalization]
   workflow_dispatch:
 permissions:
   contents: read
