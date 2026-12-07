@@ -196,3 +196,12 @@ add_spl_test(test_application_integration continuous_cli)
 add_test(NAME test_application_integration_full COMMAND test_application_integration --full)
 set_tests_properties(test_application_integration_full PROPERTIES
     WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}" RUN_SERIAL TRUE SKIP_RETURN_CODE 77)
+
+add_executable(scenario_demo src/scenario_demo.cpp)
+target_link_libraries(scenario_demo PRIVATE continuous_cli)
+add_dependencies(applications scenario_demo)
+add_test(NAME test_scenario_selection COMMAND scenario_demo --unit)
+add_test(NAME test_scenario_selection_full COMMAND scenario_demo --full)
+set_tests_properties(test_scenario_selection test_scenario_selection_full PROPERTIES
+    WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}" RUN_SERIAL TRUE)
+set_tests_properties(test_scenario_selection_full PROPERTIES SKIP_RETURN_CODE 77)
