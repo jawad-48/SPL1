@@ -128,9 +128,10 @@ jobs:
         run: |
           ./build/scenario_demo --unit
           ./build/scenario_demo --full > build/realistic_scenarios.txt
-          grep -E '^SCENARIO_(FOUND|NOT_FOUND|INCOMPLETE|REJECT|MANUAL_COMPLETE|COMPLETE)' build/realistic_scenarios.txt
+          grep -E '^SCENARIO_(FOUND|NOT_FOUND|INCOMPLETE|REJECT|MANUAL_COMPLETE|OUTAGES_COMPLETE|COMPLETE)' build/realistic_scenarios.txt
           grep -E '^SCENARIO_FRAME ' build/realistic_scenarios.txt
-          awk '/^SCENARIO_FRAME / { show=($2=="stable" && /model=persistence horizon=15/); if (show) print; next } show && (/^  SENSOR 716331 / || /^    WINDOW 716331 / || /^  LEG /) { print }' build/realistic_scenarios.txt
+          awk '/^SCENARIO_FRAME / { show=(($2=="stable" || $2=="waypoint_change") && /model=persistence horizon=15/ && /from=716331 to=773062/); if (show) print; next } show && (/^  SENSOR 716331 / || /^  SENSOR 716328 / || /^    WINDOW 716331 / || /^  LEG /) { print }' build/realistic_scenarios.txt
+          awk '/^SCENARIO_FRAME / { show=($2=="developing" && /from=716331 to=773062/); if (show) print; next } show && /^  SENSOR 716331 / { print }' build/realistic_scenarios.txt
           ./build/continuous_routing --mode manual --model persistence --horizon 15 --from R2 --to R6 --noninteractive < tests/realistic_scenario_input.txt > build/scenario_manual_cli.txt 2> build/scenario_manual_errors.txt
           grep -F 'CLI_COMPLETE frames=16 session_frames=16 ended=false reason=eof' build/scenario_manual_cli.txt
           grep -F 'CLI_REJECT unchanged_frames=10' build/scenario_manual_errors.txt
