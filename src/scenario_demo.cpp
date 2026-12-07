@@ -27,6 +27,15 @@ static string pathText(const RouteResult& route) {
     }
     return out;
 }
+static const char* readiness(WindowState s) {
+    switch(s) {
+        case WindowState::Empty: return "empty";
+        case WindowState::WarmingUp: return "warming-up";
+        case WindowState::Ready: return "ready";
+        case WindowState::Unavailable: return "unavailable";
+    }
+    throw logic_error("unknown window state");
+}
 static string value(double x) {
     if(!isfinite(x)) return "NA";
     ostringstream out;
@@ -189,13 +198,19 @@ static void report(const string& name,const ApplicationSnapshot& a,const Traffic
     for(size_t s=0;s<6;++s) {
         const auto& e=p.step.frame.events[s];const auto& w=p.step.windows[s];const auto& f=p.predictions[s];
         require(e.sensorId==series.sensors[s]&&f.sensorId==e.sensorId&&e.observation.timestamp==p.originTime,"sensor metadata");
+        auto priced=v.routingForecast.find(f.sensorId);
+        const bool usable=f.available&&isfinite(f.speedMph)&&f.speedMph>0;
+        require(priced&&priced->available==usable&&(!usable||priced->speedMph==f.speedMph),"raw forecast to graph pricing");
+        const auto expectedLevel=!usable?CongestionLevel::Unavailable:f.speedMph<30?CongestionLevel::Heavy:
+            f.speedMph<50?CongestionLevel::Moderate:CongestionLevel::FreeFlow;
+        require(a.classified.traffic.sensors[s].level==expectedLevel,"independent congestion label");
         if(historical) {
             require(p.originTime==series.times[row]&&e.status==series.status[s][row]&&
                     (e.observation.speedMph==series.speeds[s][row]||
                     (isnan(e.observation.speedMph)&&isnan(series.speeds[s][row]))),"historical observation");
         } else require(e.status==(e.available?dp::ObservationStatus::Unknown:dp::ObservationStatus::Missing),"manual provenance");
         out<<"  SENSOR "<<e.sensorId<<" observed="<<value(e.observation.speedMph)<<" status="<<static_cast<char>(e.status)
-            <<" window_count="<<w.count<<" state="<<static_cast<int>(w.state)<<" forecast="<<(f.available?value(f.speedMph):"NA")
+            <<" window_count="<<w.count<<" state="<<readiness(w.state)<<" forecast="<<(f.available?value(f.speedMph):"NA")
             <<" label="<<congestionLabel(a.classified.traffic.sensors[s].level)<<" reason="<<quoted(f.reason)<<'\n';
         if(w.state==WindowState::Ready) {
             require(w.window.observations.size()==6,"ready window size");
@@ -226,11 +241,13 @@ static void replay(const string& name,Range range,ApplicationConfig config,Appli
     app.configure(config);
     require(!app.latest()&&app.framesAccepted()==0&&app.modelsReady(),"fresh replay");
     vector<Point> selected;
+    vector<DynamicRouteSnapshot> selectedRoutes;
     while(auto a=app.advance()) {
         const size_t row=a->prediction.step.frame.row;
         if(row>=range.first) {
             report(name,*a,series,roads,model,out);++frames;
             selected.push_back(point(*a,indexOf(app.config().from)));
+            selectedRoutes.push_back(a->classified.route);
         }
         if(row==range.last) break;
     }
@@ -240,6 +257,20 @@ static void replay(const string& name,Range range,ApplicationConfig config,Appli
         require(selected.size()==3,"three-point selection");
         auto found=speedCases(selected[0],selected[1],selected[2]);
         require(find(found.begin(),found.end(),name)!=found.end(),"replay criteria");
+    }
+    if(config.method==ForecastMethod::Persistence&&config.horizonSteps==3) {
+        const auto& first=selectedRoutes.front();const auto& last=selectedRoutes.back();
+        if(name=="waypoint_change") require(first.best.reachable&&last.best.reachable&&first.best.path!=last.best.path,"replay waypoint change");
+        if(name=="same_path_eta") require(first.best.reachable&&last.best.reachable&&first.best.path==last.best.path&&abs(first.best.etaMinutes-last.best.etaMinutes)>0.01,"replay ETA change");
+        if(name=="missing_recovery") require(first.best.reachable&&last.best.reachable&&selectedRoutes.size()>=8&&!selectedRoutes[1].best.reachable,"replay missing/recovery");
+        if(name=="destination_missing") require(last.best.reachable&&!last.routingForecast.find(last.to)->available,"replay missing destination");
+        if(name=="intermediate_missing") {
+            bool missing=false;
+            for(size_t i=1;i+1<first.best.path.size();++i)
+                if(!last.routingForecast.find(first.best.path[i])->available) missing=true;
+            require(missing,"replay missing intermediate");
+        }
+        if(name=="alternative_loss") require(first.alternative.reachable&&last.best.reachable&&!last.alternative.reachable,"replay alternative loss");
     }
     if(name=="boundary") require(app.state()==SessionState::Ended&&!app.advance()&&
         app.latest()->prediction.targetTime>series.times.back(),"boundary inference");
