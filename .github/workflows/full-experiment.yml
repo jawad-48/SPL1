@@ -1,7 +1,7 @@
 name: Full METR-LA experiment
 on:
   push:
-    branches: [feature/full-dataset-baseline, feature/full-data-defaults, feature/full-routing-audit, feature/math-foundation, feature/neural-initialization, feature/neural-forward, feature/neural-backpropagation, feature/neural-training, feature/neural-validation, feature/neural-correctness, feature/neural-full-training, feature/forecast-comparison, feature/unified-window-inference, feature/rolling-traffic-window, feature/simulated-traffic-feed, feature/manual-traffic-input, feature/continuous-prediction-session, feature/dynamic-routing, feature/congestion-classification, feature/model-input-selection, feature/continuous-cli, feature/application-integration, feature/core-finalization]
+    branches: [feature/full-dataset-baseline, feature/full-data-defaults, feature/full-routing-audit, feature/math-foundation, feature/neural-initialization, feature/neural-forward, feature/neural-backpropagation, feature/neural-training, feature/neural-validation, feature/neural-correctness, feature/neural-full-training, feature/forecast-comparison, feature/unified-window-inference, feature/rolling-traffic-window, feature/simulated-traffic-feed, feature/manual-traffic-input, feature/continuous-prediction-session, feature/dynamic-routing, feature/congestion-classification, feature/model-input-selection, feature/continuous-cli, feature/application-integration, feature/core-finalization, feature/realistic-traffic-scenarios]
   workflow_dispatch:
 permissions:
   contents: read
@@ -51,7 +51,7 @@ jobs:
       - name: Full historical route diversity
         run: ./build/route_diagnostics
       - name: Regression tests
-        run: ctest --test-dir build --output-on-failure -E '^test_(window_forecaster|traffic_window|traffic_feed|manual_traffic_input|prediction_session|dynamic_routing|congestion|application_session|continuous_cli|application_integration)_full$'
+        run: ctest --test-dir build --output-on-failure -E '^test_(window_forecaster|traffic_window|traffic_feed|manual_traffic_input|prediction_session|dynamic_routing|congestion|application_session|continuous_cli|application_integration|scenario_selection)_full$'
       - name: Full historical window inference equivalence
         run: ./build/test_window_forecaster --full
       - name: Full rolling historical window equivalence
@@ -124,6 +124,25 @@ jobs:
           ./build/test_application_lifecycle
           ./build/test_application_integration
           ./build/test_application_integration --full
+      - name: Realistic full-data scenario search and replay
+        run: |
+          ./build/scenario_demo --unit
+          ./build/scenario_demo --full > build/realistic_scenarios.txt
+          grep -E '^SCENARIO_(FOUND|NOT_FOUND|INCOMPLETE|REJECT|MANUAL_COMPLETE|COMPLETE)' build/realistic_scenarios.txt
+          grep -E '^SCENARIO_FRAME (stable|developing|rapid|recovery|waypoint_change|boundary|missing_recovery|manual_sequence) ' build/realistic_scenarios.txt | grep -F 'model=persistence horizon=15' | head -100
+          ./build/continuous_routing --mode manual --model persistence --horizon 15 --from R2 --to R6 --noninteractive < tests/realistic_scenario_input.txt > build/scenario_manual_cli.txt 2> build/scenario_manual_errors.txt
+          grep -F 'CLI_COMPLETE frames=16 session_frames=16 ended=false reason=eof' build/scenario_manual_cli.txt
+          grep -F 'CLI_REJECT unchanged_frames=10' build/scenario_manual_errors.txt
+          git diff --exit-code -- models/metr_la_v1
+      - name: Preserve realistic scenario evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: realistic-traffic-scenarios
+          path: |
+            build/realistic_scenarios.txt
+            build/scenario_manual_cli.txt
+            build/scenario_manual_errors.txt
+          if-no-files-found: error
       - name: Mathematical unit test details
         run: ./build/test_math_utils
 
