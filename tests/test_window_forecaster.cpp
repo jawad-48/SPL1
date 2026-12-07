@@ -17,7 +17,47 @@ static HistoricalWindow example(const string& id,long long origin) {
     return window;
 }
 
+// A full-shaped synthetic series is only for testing rejection, not training.
+static TrafficSeries fullShape() {
+    TrafficSeries s;
+    s.sensors=dp::SELECTED_SENSORS;
+    const long long start=dp::daysFromCivil(2012,3,1)*86400;
+    for(size_t i=0;i<34272;++i) s.times.push_back(start+static_cast<long long>(i)*300);
+    s.speeds.assign(6,vector<double>(34272,40.0));
+    s.status.assign(6,vector<dp::ObservationStatus>(34272,dp::ObservationStatus::Measured));
+    return s;
+}
+
+static void expectInvalidFullSeries(WindowForecaster& f,const TrafficSeries& s,const string& label) {
+    try {
+        f.prepare(s);
+    } catch(const invalid_argument&) {
+        return;
+    } catch(const exception& e) {
+        throw runtime_error(label+" reached model preparation instead of rejecting invalid dataset: "+e.what());
+    }
+    throw runtime_error(label+" accepted");
+}
+
+static void fullSeriesRejectionTests() {
+    WindowForecaster f;
+    auto s=fullShape();
+    for(auto& t:s.times) t+=300;
+    expectInvalidFullSeries(f,s,"shifted full timeline");
+    s=fullShape(); ++s.times[100];
+    expectInvalidFullSeries(f,s,"irregular full timeline");
+    s=fullShape(); s.status[0][0]=dp::ObservationStatus::Unknown;
+    expectInvalidFullSeries(f,s,"unknown full-data provenance");
+    s=fullShape(); s.status[0][0]=dp::ObservationStatus::Missing;
+    expectInvalidFullSeries(f,s,"inconsistent full-data provenance");
+    s=fullShape(); s.speeds[0].pop_back();
+    expectInvalidFullSeries(f,s,"malformed full-data dimensions");
+    check(!f.prepared(),"invalid data did not prepare models");
+    cout<<"CORE_DATA_REJECTION cases=5 prepared=false\n";
+}
+
 static void unitTests() {
+    fullSeriesRejectionTests();
     WindowForecaster f;
     const long long t=100000;
     const auto good=example(dp::SELECTED_SENSORS[0],t);
@@ -81,6 +121,11 @@ static void fullTests() {
     }
     WindowForecaster f; f.prepare(series);
     check(f.prepared(),"preparation");
+    auto shifted=series;
+    for(auto& t:shifted.times) t+=300;
+    expectInvalidFullSeries(f,shifted,"shifted actual METR-LA");
+    check(f.prepared(),"failed preparation preserves existing models");
+    cout<<"CORE_FULL_TIMELINE_REJECTED=true prepared_preserved=true\n";
     size_t rows=0;
     double maxDifference=0;
     const ForecastMethod methods[]={ForecastMethod::Persistence,ForecastMethod::LinearRegression,ForecastMethod::NeuralNetwork};
