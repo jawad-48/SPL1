@@ -50,7 +50,9 @@ and all best routes reachable. Default thresholds 30/50 mph. Conditions:
 
 For the primary pair replay every found scenario above (boundary included).
 For the two additional pairs replay earliest waypoint change or stable
-scenario, whichever exists (waypoint preferred), plus boundary.
+scenario, whichever exists (waypoint preferred), plus boundary. Supplement after initial scan: also replay the first
+destination-missing case found for R1->R4; the search criteria and
+earliest-match selection remain unchanged.
 Replays start five rows before the first reported origin so every ready
 window can be rebuilt independently, and include every frame until the
 last reported origin. Scan and replay use one immutable SessionModels
@@ -68,7 +70,12 @@ No change to the graph or model; no physical road disjointness claim.
 Manual cases: one explicit illustrative sequence with six warmup frames,
 gradual slowdown, R1 speed increase (potential waypoint change), valid
 missing R2/R4, malformed retry, six valid recovery frames, reset and fresh
-first frame. Repeat all six model/horizon choices. Actual labels and routes
+first frame. Repeat all six model/horizon choices. Separately, a persistence
+15-minute illustrative outage sequence makes an initially useful intermediate
+R1 unavailable, then leaves only R2 available (including an unavailable
+destination R6); observe direct route, loss of alternative, and recovery
+when all readings become usable again. These are supplied missing values,
+not altered historical data or edges. Actual labels and routes
 are reported, not forced. Use the existing production CLI for playback
 control and separate reproducible manual input. Historical source labels
 and manual sequence indices are distinct; no manual dataset rows.
@@ -76,4 +83,19 @@ No live traffic or actual trip-time accuracy claims. Task 32 handles
 comparative evaluation, Task 33 final examiner presentation.
 
 ## Execution evidence
-Pending actual CI results.
+First implementation 1518d58bb373f53d782d79b166c51e39c406e555 passed
+regression 47918857015 and full METR-LA 47918856956. 34 fixture-compatible
+suites passed; 11 full-only skipped there and passed in the full workflow.
+All 102,816 scan frames, 25 pair/criterion matches, 42 replays,
+134 historical report frames, 102 illustrative manual report frames
+(including six fresh first frames after reset) and 236 independent route
+views verified. Existing 204 diagnostic/statistical lines reproduced in
+order; the only two new matching CLI markers were
+CLI_COMPLETE frames=16 session_frames=16 ended=false reason=eof and
+CLI_REJECT unchanged_frames=10 reason=invalid speed for R1.
+All 118 legacy routing diagnostic lines matched exactly, no compiler
+warnings/errors observed. The new supplementary destination/outage
+replays and strengthened reporting checks require verification on the
+updated revision before integration.
+
+Pending final implementation CI results.
