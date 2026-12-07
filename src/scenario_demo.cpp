@@ -311,6 +311,32 @@ static void manual(ApplicationSession& app,const TrafficSeries& series,const vec
        <<" frames=16 reset=true recovered=true\n";
     app.reset();
 }
+// Illustrative sensor outages only: no changes to topology or graph algorithm.
+static void manualOutages(ApplicationSession& app,const TrafficSeries& series,
+                          const vector<DistanceRecord>& roads,const WindowForecaster& model,
+                          size_t& frames,ostream& out) {
+    long long start=0;
+    require(dp::parseTimestamp("2026-12-04 12:00:00",start),"outage time");
+    const string normal="R1=80 R2=40 R3=55 R4=20 R5=50 R6=30";
+    for(size_t row=0;row<14;++row) {
+        string line=row==6?"R1=X R2=40 R3=55 R4=20 R5=50 R6=30":
+                    row==7?"R1=X R2=40 R3=X R4=X R5=X R6=X":normal;
+        auto update=app.submitText(dp::formatTimestamp(start+static_cast<long long>(row)*300),line);
+        require(update.accepted&&update.snapshot,"outage frame accepted");
+        const auto& a=*update.snapshot;
+        const auto& v=a.classified.route;
+        if(row==5) require(v.best.reachable&&pathText(v.best)=="R2-R1-R6"&&v.alternative.reachable,"initial via R1");
+        if(row==6) require(v.best.reachable&&!v.routingForecast.find(series.sensors[0])->available&&
+            find(v.best.path.begin(),v.best.path.end(),series.sensors[0])==v.best.path.end()&&v.alternative.reachable,
+            "intermediate outage leaves source and alternatives");
+        if(row==7) require(v.best.reachable&&pathText(v.best)=="R2-R6"&&!v.routingForecast.find(v.to)->available&&
+            !v.alternative.reachable,"destination unavailable and alternative loss");
+        if(row==13) require(v.best.reachable&&pathText(v.best)=="R2-R1-R6"&&v.alternative.reachable,"outage recovery");
+        report("manual_outages",a,series,roads,model,out);++frames;
+    }
+    app.reset();require(!app.latest()&&app.modelsReady(),"outage reset");
+    out<<"SCENARIO_OUTAGES_COMPLETE frames=14 intermediate_missing=true destination_missing=true alternative_loss=true recovered=true\n";
+}
 static void unit() {
     Point a{60,3,CongestionLevel::FreeFlow,"R2-R6",true,true},b=a,c=a;
     b.speed=59;c.speed=58;c.eta=3.3;
@@ -342,7 +368,7 @@ static void full(ostream& out) {
         found+=cases.size();
         for(const auto& item:cases) {
             const auto& name=item.first;const auto range=item.second;
-            if(i>0&&name!="boundary"&&name!=(cases.count("waypoint_change")?"waypoint_change":"stable")) continue;
+            if(i>0&&name!="boundary"&&name!="destination_missing"&&name!=(cases.count("waypoint_change")?"waypoint_change":"stable")) continue;
             for(int horizon:{3,6}) for(auto method:{ForecastMethod::Persistence,ForecastMethod::LinearRegression,ForecastMethod::NeuralNetwork}) {
                 if((i>0||!allModels.count(name))&&(horizon!=3||method!=ForecastMethod::Persistence)) continue;
                 c.horizonSteps=horizon;c.method=method;
@@ -354,7 +380,9 @@ static void full(ostream& out) {
         ApplicationConfig c;c.source=ObservationSource::Manual;c.method=method;c.horizonSteps=horizon;
         app.configure(c);manual(app,series,roads,model,manualFrames,out);
     }
-    require(scanned==3*34272&&manualFrames==102&&historyFrames>0&&found>=3,"scenario totals");
+    ApplicationConfig outageConfig;outageConfig.source=ObservationSource::Manual;
+    app.configure(outageConfig);manualOutages(app,series,roads,model,manualFrames,out);
+    require(scanned==3*34272&&manualFrames==116&&historyFrames>0&&found>=3,"scenario totals");
     out<<"SCENARIO_COMPLETE scanned="<<scanned<<" found="<<found<<" replays="<<replays
        <<" historical_frames="<<historyFrames<<" manual_frames="<<manualFrames
        <<" oracle_views="<<historyFrames+manualFrames<<" models_ready=true\n";
