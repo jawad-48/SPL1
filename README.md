@@ -1,205 +1,119 @@
 # Short-Term Traffic Congestion Prediction and Alternate Route Recommendation System
 
-**SPL-1 Project | Institute of Information Technology, University of Dhaka**
+**SPL-1 | Institute of Information Technology, University of Dhaka | C++17**
 
-## Project Overview
+## Current application
 
-This project aims to predict short-term traffic congestion and recommend faster alternative routes using historical traffic-speed data.
+Predict future traffic speeds at six METR-LA sensors, classify forecast speeds,
+and recommend the minimum estimated-time waypoint route and a distinct
+alternative using Dijkstra. The production continuous_routing executable
+supports historical replay (including accelerated simulated streaming) and
+manual observations with persistence, Linear Regression and frozen Neural
+Network models at 15- or 30-minute horizons. The original single-origin
+routing command remains available for compatibility. No external ML library
+or GUI dependency is required.
 
-The system forecasts traffic speed 15 minutes ahead using Linear Regression, converts predicted speeds into estimated travel-time costs, and applies Dijkstra's shortest-path algorithm to identify the route with the minimum estimated travel time.
+## Quick start
 
-The current implementation provides a C++17 command-line application with interactive origin and destination selection.
+Requires a C++17 compiler and CMake 3.20+ for the following commands.
+Run from the repository root. Linux CI is verified; Windows MinGW build
+instructions are provided but Windows execution is not yet independently verified.
 
-## Objectives
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --parallel 2
+ctest --test-dir build --output-on-failure
+cmake --build build --target setup_full_data
+./build/continuous_routing --help
+./build/continuous_routing --mode historical --model nn --horizon 15 --from R2 --to R6 --row 34264 --frames 8
+./build/continuous_routing --mode manual --model persistence --horizon 15 --from R2 --to R6 --noninteractive < tests/application_selection_input.txt
+```
 
-- Predict short-term traffic speed for selected road sensors.
-- Estimate travel time using predicted traffic speeds.
-- Find the minimum estimated travel-time route using Dijkstra's algorithm.
-- Compare Linear Regression predictions against a persistence baseline.
-- Build an integrated and testable C++ application.
+On Windows PowerShell with MinGW g++ and Make on PATH, configure with
+`cmake -S . -B build -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release`,
+build and prepare data as above, and use `.\build\continuous_routing.exe`.
+For manual fixture input use `Get-Content tests/application_selection_input.txt | .\build\continuous_routing.exe --mode manual --model persistence --horizon 15 --from R2 --to R6 --noninteractive`.
+Initial full-data setup requires network access; later application runs are local.
+The full-only tests intentionally skip when full data are absent; run CTest
+again after setup to execute them. See [continuous CLI](docs/continuous_cli.md)
+for commands, input validation, reset and exit codes.
 
-## System Architecture
+## Data and experimental protocol
 
-The system follows this workflow:
-
-1. **Historical Traffic Data:** Load traffic-speed observations for six selected sensors.
-2. **Data Preprocessing:** Clean invalid readings and handle missing values.
-3. **Speed Prediction:** Train six Linear Regression models, one for each sensor.
-4. **Travel-Time Estimation:** Convert predicted speeds and directed sensor distances into travel-time costs.
-5. **Route Optimization:** Apply Dijkstra's algorithm to find the minimum-cost route.
-6. **Route Recommendation:** Display the recommended sensor route, individual leg costs, and estimated total travel time.
-
-## Dataset
-
-The project uses six selected traffic sensors from the METR-LA dataset.
+119 days, 34,272 synchronized five-minute timestamps, 2012-03-01 00:00:00
+through 2012-06-27 23:55:00. Raw archive checksum is pinned by setup_full_data;
+C++ tools independently validate preprocessing and provenance. The runtime
+checks dimensions, calendar grid, provenance and checkpoint compatibility;
+these are not an independent cryptographic hash of the processed CSV.
+The committed 576-row sample is only for tests and explicit legacy diagnostics,
+not a production fallback.
 
 | Alias | Sensor ID |
-|---|---:|
-| r1 | 716328 |
-| r2 | 716331 |
-| r3 | 716337 |
-| r4 | 717446 |
-| r5 | 717456 |
-| r6 | 773062 |
+|---|---|
+| R1 | 716328 |
+| R2 | 716331 |
+| R3 | 716337 |
+| R4 | 717446 |
+| R5 | 717456 |
+| R6 | 773062 |
 
-- Observation interval: 5 minutes
-- Speed unit: miles per hour (mph)
-- Full local dataset: 34,272 observations
-- Committed sample dataset: 576 rows covering two days
+Speeds are in mph. Zero, negative and invalid raw speeds are missing;
+causal forward fill is limited to six consecutive missing observations.
+Measured (M), imputed (I), missing (X), manual/unknown (U) are distinguished.
+Six consecutive readings cover a nominal six five-minute sampling periods;
+first to last observation timestamps are 25 minutes apart. Forecast origin is
+the latest reading; target is origin + 15 or 30 minutes. Chronological split
+70/15/15: rows [0,23990), [23990,29131), [29131,34272). Training-only scaling;
+measured-only held-out targets and shared eligibility for fair model comparison.
+Runtime replay at validation origins is retrospective for a validation-selected
+NN; independent test evaluation begins at origin row 29130.
 
-**Application data:** 119 days (34,272 timestamps), March 1–June 27, 2012. The two-day fixture is only for regression tests. Both application executables default to data/full/processed/traffic_data.csv; there is no fallback to sample data.
+## Architecture and verified forecasting results
 
-## Data Preprocessing
+Validated historical/manual frame -> rolling windows -> selected model ->
+prediction snapshot -> directed travel-time graph and Dijkstra -> best and
+alternative waypoint paths -> congestion labels -> unified application result
+-> terminal output. Prepared models are reused across updates and resets.
+Travel time (minutes) = distance (metres) / (upstream predicted mph * 26.8224).
+Congestion labels are illustrative: heavy <30 mph (positive), moderate
+30 to <50, free-flowing >=50, unavailable otherwise. Policy is configurable
+and does not change routes.
 
-The preprocessing pipeline includes:
+Shared test-set metrics (mph), from Task 19 frozen evaluation:
 
-- Treating zero, negative, and NaN speed readings as missing values.
-- Forward-filling missing readings using the previous valid observation, up to six consecutive observations.
-- Preparing chronological traffic-speed data for model training and evaluation.
+| Horizon | Model | MAE | RMSE |
+|---|---|---:|---:|
+| 15 min | Persistence | 4.0816 | 6.7767 |
+| 15 min | LR | 3.9182 | 6.3429 |
+| 15 min | NN | 3.8745 | 6.3112 |
+| 30 min | Persistence | 4.8848 | 8.2721 |
+| 30 min | LR | 4.8062 | 7.6781 |
+| 30 min | NN | 4.7431 | 7.5937 |
 
-## Linear Regression Baseline
+These are pooled held-out speed errors, not route accuracy or statistical
+significance. See [comparison protocol](docs/forecasting_model_comparison.md).
+The older LR reports use a slightly different test-origin eligibility policy
+and are preserved for reproducibility.
 
-The current forecasting implementation uses Linear Regression trained with batch gradient descent.
+## Status and limitations
 
-### Model configuration
+Tasks 01–29 are verified; the revised Task 30 audits and finalizes the core
+implementation. GUI work is deferred to an optional later extension.
+See [core implementation audit](docs/core_implementation_audit.md) and
+[revised roadmap](docs/technical_audit.md). The 43 registered Task 29 suites
+comprise 33 fixture-compatible and 10 full-only tests; see
+[integration testing](docs/integration_testing.md) for actual execution evidence.
+Historical replay is not a live feed; manual inputs are user supplied.
+The six-sensor directed distance table contains shortest road distances, not
+adjacent road segments. ETAs are model-priced snapshot estimates, and an
+alternative waypoint sequence need not be a physically disjoint road. No
+measured journey-time or Dhaka traffic generalization claim is made.
 
-- Six independent models, one per sensor.
-- Input features: the latest six speed readings (30 minutes of historical observations).
-- Forecast horizon: 15 minutes; a 30-minute horizon is also supported by the baseline evaluation.
-- Chronological dataset split: 70% training, 15% validation, and 15% testing.
-- Feature standardization is performed using training data.
+## Historical development notes
 
-### Baseline comparison
-
-The Linear Regression model is compared against a persistence baseline, which predicts that the future speed remains equal to the latest observed speed.
-
-Performance is evaluated using:
-
-- Mean Absolute Error (MAE)
-- Root Mean Squared Error (RMSE)
-
-See the following reports for the actual evaluation results:
-
-- `docs/full_baseline_report_15min.txt`
-- `docs/full_baseline_report_30min.txt`
-- `docs/linear_regression_baseline.md`
-
-## Predictive Route Recommendation
-
-The routing component combines predicted traffic speeds with directed sensor-to-sensor distances.
-
-For each directed edge, estimated travel time is calculated as:
-
-**Travel time (minutes) = Distance (metres) / (Predicted speed (mph) × 26.8224)**
-
-The resulting travel-time values are used as edge weights in a directed graph.
-
-Dijkstra's algorithm then identifies the route with the minimum total estimated travel time between the selected origin and destination sensors.
-
-The routing application displays:
-
-- Predicted speeds for all six sensors.
-- Recommended route.
-- Individual route-leg distances and estimated travel times.
-- Total estimated travel time.
-
-## Build and Run
-
-After configuring and building, run `cmake --build build --target setup_full_data` once to automatically download the checksum-pinned HDF5 and prepare the full dataset with the C++ tools. Then run `build/routing` (Windows: `build/routing.exe`) or `build/linear_baseline` from the repository root. No sample fallback is permitted. An internet connection is needed for initial setup; subsequent runs are local.
-
-Requires CMake 3.16+ and a C++17 compiler (MinGW g++ on Windows, g++ on Linux).
-
-Windows PowerShell (with MinGW Make and g++ on PATH):
-
-```powershell
-cmake -S . -B build -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release
-cmake --build build
-ctest --test-dir build --output-on-failure
-cmake --build build --target setup_full_data
-.\build\routing.exe --from r2 --to r3 --row 34271
-```
-
-Linux (with g++ and Make installed):
-
-```bash
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build
-ctest --test-dir build --output-on-failure
-cmake --build build --target setup_full_data
-./build/routing --from r2 --to r3 --row 34271
-```
-
-Use CMake 3.20+ for the exact CTest commands above, or run `ctest --output-on-failure` from inside build with older versions.
-
-Build only the applications: `cmake --build build --target applications`.
-
-Build one application: `cmake --build build --target linear_baseline` or `cmake --build build --target routing`.
-
-Build offline utilities: `cmake --build build --target data_tools`.
-
-Remove generated binaries and objects: `cmake --build build --target clean`.
-
-For debugging, configure a separate ignored directory, such as build/debug, with `-DCMAKE_BUILD_TYPE=Debug` and the same generator.
-
-The regression suite explicitly uses the committed two-day sample; application commands use all 119 days. Run from the repository root. Linux CI verifies both sample and full-data workflows; Windows compilation has not yet been verified.
-
-## Testing
-
-The project includes automated tests covering:
-
-- Data preparation and validation
-- Linear Regression and forecasting
-- Graph algorithms
-- Travel-time calculation
-- Route planning
-- Command-line interaction
-- End-to-end routing integration
-
-The midterm test record reports 426 passing tests across eight test suites. These tests assess software correctness, not predictive accuracy.
-
-## Current Implementation Status
-
-### Completed
-
-- Traffic-data preparation and validation
-- Data cleaning and preprocessing
-- Linear Regression baseline
-- Model evaluation against persistence
-- Dijkstra's shortest-path implementation
-- Predictive travel-time graph
-- Route planning
-- Interactive command-line interface
-- Origin and destination selection
-- Automated software testing
-
-### In Progress
-
-- Application packaging and routing topology improvements
-
-### Planned
-
-- Feedforward Neural Network implementation
-- Comparison between Linear Regression and Neural Network models
-- Graphical user interface
-- Full system integration and refinement
-
-## Current Limitations
-
-- Routing operates on selected sensor waypoints rather than a complete street-level road network.
-- Travel-time estimates use a forecast snapshot rather than continuously changing traffic conditions throughout a journey.
-- The full-dataset evaluation is complete; see docs/full_dataset_evaluation.md.
-- The current application uses a command-line interface.
-
-## Future Work
-
-The remaining development work focuses on implementing and evaluating a Neural Network model, developing a graphical interface, improving system integration, and conducting further testing and refinement.
-
----
-
-**Project:** SPL-1  
-**Student:** Muhtasim Jawad  
-**Roll:** 1706  
-**Institute:** Institute of Information Technology, University of Dhaka
+The sections below record individual task milestones at the time of their
+implementation. Statements about later work in those historical sections
+are not the current application status.
 
 ## Routing interpretation
 
