@@ -53,12 +53,12 @@ Each task is a proposed meaningful change, not a commitment to an artificial com
 | 27 | Model and input mode selection (session, CLI) | All supported modes share inference / Add forecast and feed selection |
 | 28 | Simplify CLI orchestration (routing_cli.*) | Existing CLI contracts and manual demo / Separate terminal presentation |
 | 29 | Integration tests (tests) | End-to-end stream, missing and invalid data / Test simulated routing pipeline |
-| 30 | GUI foundation (subject to supervisor approval) | Build and select mode / Add interface foundation |
-| 31 | Sensor visualization and selection (GUI) | Six sensors, valid endpoints / Visualize sensor network |
-| 32 | Traffic and route display (GUI) | Show timestamp, speed, label, route, ETA / Display dynamic traffic forecasts |
-| 33 | GUI live/manual integration | Manual entry and accelerated feed demo / Integrate simulated live interface |
-| 34 | Final regression and performance review | Actual test results, no unsupported claims / Finalize validation and cleanup |
-| 35 | Final documentation and release | Accurate build instructions, results, limitations and assistance disclosure as required / Update final project documentation |
+| 30 | Core implementation audit and finalization | Requirements matrix, documented limits, targeted defect regression and full CI |
+| 31 | Realistic traffic simulation and routing scenarios | Deterministic historical and illustrative manual scenarios; verify routes and costs independently |
+| 32 | Comparative model and routing performance analysis | Same held-out origins and explicit route proxy, uncertainty and denominator reporting |
+| 33 | Application usability and final demonstration workflow | Reproducible examiner-facing CLI runs, help, recovery and reset |
+| 34 | Final regression, performance and reliability verification | Measured runtime with environment details, repeatability, complete test evidence |
+| 35 | Final documentation, viva preparation and release | Reproducible release, methods, results, limitations and assistance disclosure as required |
 
 ## Audit scope and limitations
 Repository tree and branch listing inspected. Production source files and headers retrieved (empty main.cpp identified in tree); all 11 test executables and 2 test headers retrieved and coverage inspected; all eight offline tool files retrieved and key functions inspected. README, data README, data quality report, baseline reports, baseline/routing documentation and gitignore inspected. Large raw CSVs, binary PDFs/PPTX/archives/bundle in repository were not independently opened; supplied project documents informed requirements. No compiler execution or benchmarking performed. Some files were inspected through selected sections rather than line-by-line; findings are preliminary until reproducible tests and deeper targeted reviews. No confirmed critical bug asserted.
@@ -172,3 +172,7 @@ Separate continuous routing executable and stream-based controller, shared snaps
 ## Task 29 implementation scope
 
 Audit all forty prior registered suites; verify application metadata, clock and session independence, cross-source workflows, routing oracle, policy separation and chronological isolation. Reproduce and correct absolute historical grid validation and empty CLI clock initialization defects. Preserve earlier full-dataset numerical contracts. GUI-facing ownership and integration documented; GUI implementation is out of scope.
+
+## Revised direction (Task 30)
+
+GUI development is postponed at the student's request. Preserve feature/gui-foundation separately; no graphical dependency in the core release. The six remaining objectives above supersede the original GUI roadmap. See docs/core_implementation_audit.md. Historical task notes remain historical evidence.
