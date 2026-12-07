@@ -176,3 +176,7 @@ Audit all forty prior registered suites; verify application metadata, clock and 
 ## Revised direction (Task 30)
 
 GUI development is postponed at the student's request. Preserve feature/gui-foundation separately; no graphical dependency in the core release. The six remaining objectives above supersede the original GUI roadmap. See docs/core_implementation_audit.md. Historical task notes remain historical evidence.
+
+## Task 31 implementation scope
+
+The realistic scenario runner reuses production ApplicationSession and one full-data model owner; deterministic persistence-based historical selection and separate illustrative manual inputs, ready-window and provenance reports, independent route/alternative cost checks. See docs/realistic_simulation_scenarios.md. No new algorithms or GUI; descriptive cases do not establish route decision accuracy. Comparative evaluation remains Task 32.
