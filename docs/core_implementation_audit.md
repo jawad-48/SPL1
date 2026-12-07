@@ -28,7 +28,7 @@ outputs are not measurements; actual METR-LA uses mph.
 | Full 119-day selected dataset | setup_full_data, verify_full_dataset, WindowForecaster | Implemented; runtime grid/provenance gap corrected below |
 | Baseline | WindowForecaster persistence = x[0] | Implemented; revised specification supersedes moving average |
 | LR | linear_regression, fitComparisonLinear | Implemented; train-only standardization and GD |
-| Feedforward NN | neural_network, neural_backpropagation, neural_training, neural_checkpoint | Implemented; 6-8-1 frozen inference |
+| Feedforward NN | neural_network, neural_backpropagation, neural_training, neural_checkpoint | Implemented; validation-selected 6-8-1 or 6-16-1 frozen inference |
 | Fair comparison | sample_partitions, forecast_comparison | Implemented; same per-horizon held-out origins and measured targets |
 | Forecast horizon/history | features, traffic_window, window_forecaster | Six five-minute readings; 15/30-minute forecasts |
 | Dynamic routing | travel_time_graph, graph, route_planner, dynamic_routing | Implemented; model-priced directed waypoints |
@@ -88,8 +88,12 @@ Persistence returns the newest eligible speed for either horizon.
 LR fits training-only standardized features and targets by batch GD
 with finite checks and independent OLS diagnostic. Its objective is
 half mean squared residual; output is inverse-standardized into mph.
-NN has 6 input values, 8 ReLU hidden units, one linear output (65
-parameters). He hidden and Glorot output initialization; deterministic
+NN has 6 input values, 8 or 16 ReLU hidden units and one linear output
+(65 or 129 parameters respectively). The three frozen candidates are
+6-8-1 at rates 0.02 and 0.005 and 6-16-1 at rate 0.02. Actual checkpoint
+metadata confirms R1 at 15 minutes selected 6-8-1 (candidate 0); the
+other eleven selected 6-16-1 (candidate 2). Candidate 1 was not selected.
+He hidden and Glorot output initialization; deterministic
 candidate selection, MSE backpropagation and mini-batch Gradient Descent,
 validation patience and best-epoch restoration. Shared scalers are
 learned on training only. Runtime prepares LR once and loads frozen
@@ -132,7 +136,10 @@ unreachable path and absent alternative have explicit reasons. A newer
 valid unavailable route replaces earlier results; malformed/stale
 snapshot rejects. No forcing intermediate waypoints. R2->R6 direct
 3319.3 m; R2->R1 874.5 m; R1->R6 2444.6 m. The different upstream
-speeds explain why via R1 often wins. Task 25 independently checked
+speeds explain why via R1 often wins. The two distances differ by only
+0.2 m; even equal speeds can favor the via sequence under the stored
+numbers. This is not evidence of separate physical corridors or a
+measurable advantage. Task 25 independently checked
 route costs and diversity; route oracle is test-only.
 
 Default congestion: heavy for 0<speed<30, moderate for 30<=speed<50,
@@ -186,7 +193,60 @@ timestamps and confirms a failed prepare does not replace already prepared
 models. Fix is an early structural validation guard in window_forecaster.cpp,
 not a change to model arithmetic. Test-first revision
 14eb1894d818a90de08589f44d3190033407050b.
-Actual Task 30 CI results pending.
+## Actual Task 30 verification results
+
+Test-first revision 14eb1894d818a90de08589f44d3190033407050b:
+[failed regression](https://github.com/jawad-48/SPL1/actions/runs/47862520565).
+Actual output:
+    WINDOW_TEST_FAILED shifted full timeline reached model preparation instead of rejecting invalid dataset: checkpoint partition mismatch: 716328
+This synthetic rejection test demonstrates missing early dataset validation,
+not that the synthetic dataset successfully trained. The uniform shift of a
+real dataset preserves values/relative spacing and hence would not be caught
+by the earlier aggregate checks alone. The correction validates before
+model preparation; no change to model math or training protocol.
+
+Corrected implementation and roadmap revision
+e07778c3757d47ac8b5594184a1f9140e811210c passed
+[regression](https://github.com/jawad-48/SPL1/actions/runs/47862809143)
+and [full METR-LA](https://github.com/jawad-48/SPL1/actions/runs/47862809596).
+All 33 fixture-compatible tests passed; 10 full-only tests intentionally
+skipped there and explicitly passed in full CI. Five targeted invalid
+dataset cases execute within the existing test_window_forecaster suite.
+Full CI additionally confirmed:
+    CORE_FULL_TIMELINE_REJECTED=true prepared_preserved=true
+    WINDOW_EQUIVALENCE rows=110704 predictions=332112 max_abs_difference=0 checkpoints_unchanged=12
+
+Actual full-data identity: 34,272 original timestamps and 207 raw sensors,
+119,232 matching original sample cells, max absolute difference 0, original
+calendar 2012-03-01 00:00:00 through 2012-06-27 23:55:00; all 26 independent
+preprocessing validation checks passed. Six selected sensors, 119 days,
+unchanged source/provenance and eligibility protocol. All 203 gradient
+checks passed. Five sets of 332,112 forecast equivalence comparisons,
+Task 24 1,233,792 source comparisons, Task 25 411,264 routing updates and
+34,434 independent oracle checks, Task 26 1,233,792 classifications,
+205,632 route views and 307,090 leg labels, Task 27 12 configurations,
+411,264 frames, 1,233,792 source and reference comparisons each and
+411,264 route comparisons, Task 28 12 configurations, 138 CLI frames,
+828 sensor rows and 276 route presentations all reproduced.
+Task 29 actual outputs:
+    INTEGRATION_OFF_GRID_REJECTED=true
+    INTEGRATION_FRESH_CLOCK=true result=0 frames=1
+    INTEGRATION_FIXTURE frames=64 assertions=6236 route_checks=35 direct_checks=168 rejected=8
+    INTEGRATION_FULL configurations=12 frames=107 assertions=8836 route_checks=56 direct_checks=210 cutoff_available=6 future_isolation=true
+
+After removing CI timestamp prefixes, all 204 selected equivalence,
+dynamic/congestion/application/CLI statistics, integration and gradient
+result lines matched Task 29 final full log, as did all 118 legacy routing
+diagnostic lines. Both original LR reports and Task 19 summary reports
+reproduced. Prediction SHA-256:
+7bf752568e0c6565a296e6b6a470032706daa627cfc5b43e42f4dfd931301bc7.
+All twelve frozen checkpoints unchanged (the separate validation-only
+training regression also reproduced committed model files). No compiler
+warnings/errors observed in corrected logs. Actual evidence is GitHub
+Actions execution, not an independent local build. No source coverage
+percentage or new performance measurement is claimed. The final
+documentation revision must pass both workflows before fast-forward
+integration.
 
 ## Scientific limitations and priority
 | Limitation | Classification and response |
