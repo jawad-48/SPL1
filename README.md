@@ -198,3 +198,7 @@ Run `ctest --test-dir build --output-on-failure` for regression suites. After `s
 ## Realistic traffic scenarios (Task 31)
 
 After full-data setup, run `./build/scenario_demo > build/realistic_scenarios.txt` for reproducible real historical and separately labeled illustrative manual cases. The runner searches the original 119-day series, replays selected held-out-origin events and checks route costs independently. For the interactive application use `./build/continuous_routing --mode manual --model persistence --horizon 15 --from R2 --to R6 --noninteractive < tests/realistic_scenario_input.txt`. See [scenario selection and limitations](docs/realistic_simulation_scenarios.md). Scenario selection is descriptive, not a comparative model evaluation or measured trip-time experiment.
+
+## Measured-target routing comparison (Task 32)
+
+After full-data setup, run `./build/routing_comparison build/routing_comparison`. This evaluates all 30 ordered endpoint pairs using identical held-out complete six-sensor cases for persistence, LR and NN at each horizon. Predicted paths are repriced using measured target speeds under the same waypoint graph, not actual trip times. Reports include cohort exclusions, speed and route metrics, paired comparisons, examples and per-decision records. See [protocol and evidence](docs/routing_model_comparison.md). The original Task 19 speed comparison remains unchanged.

@@ -205,3 +205,12 @@ add_test(NAME test_scenario_selection_full COMMAND scenario_demo --full)
 set_tests_properties(test_scenario_selection test_scenario_selection_full PROPERTIES
     WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}" RUN_SERIAL TRUE)
 set_tests_properties(test_scenario_selection_full PROPERTIES SKIP_RETURN_CODE 77)
+
+add_executable(routing_comparison src/routing_comparison_main.cpp)
+target_link_libraries(routing_comparison PRIVATE prediction_session routing_core)
+add_dependencies(applications routing_comparison)
+add_test(NAME test_routing_comparison COMMAND routing_comparison --unit)
+add_test(NAME test_routing_comparison_full COMMAND routing_comparison --full)
+set_tests_properties(test_routing_comparison test_routing_comparison_full PROPERTIES
+    WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}" RUN_SERIAL TRUE)
+set_tests_properties(test_routing_comparison_full PROPERTIES SKIP_RETURN_CODE 77)
