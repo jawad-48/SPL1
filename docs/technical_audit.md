@@ -180,3 +180,7 @@ GUI development is postponed at the student's request. Preserve feature/gui-foun
 ## Task 31 implementation scope
 
 The realistic scenario runner reuses production ApplicationSession and one full-data model owner; deterministic persistence-based historical selection and separate illustrative manual inputs, ready-window and provenance reports, independent route/alternative cost checks. See docs/realistic_simulation_scenarios.md. No new algorithms or GUI; descriptive cases do not establish route decision accuracy. Comparative evaluation remains Task 32.
+
+## Task 32 evaluation scope
+
+Compare frozen models on a shared complete-case held-out cohort. Score model-selected waypoint paths under measured-target upstream speeds and reference-optimal Dijkstra costs, with paired regret and ETA-error metrics. No actual journey-time claim or test-time model tuning. See docs/routing_model_comparison.md. GUI deferred; Task 33 addresses the examiner-facing CLI workflow.
