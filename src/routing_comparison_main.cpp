@@ -194,7 +194,17 @@ static void unit() {
     ref=planRouteFromSnapshot(actual,roads,ids[0],ids[2]);refAlt=planAlternativeFromSnapshot(actual,roads,ref);
     oracle(actual,roads,ref,refAlt);
     check(equalCost(ref.etaMinutes,refAlt.etaMinutes)&&ref.path!=refAlt.path,"equal cost distinct");
+    auto tied=score(refAlt,ref,ref,buildTravelTimeGraph(roads,actual));
+    check(!tied.exact&&regret(tied.repriced,tied.optimal)==0,"distinct cost-optimal route");
+    // Repricing under different future measurements does not change the chosen path.
+    const auto selectedPath=best.path;
+    auto changed=score(best,alt,ref,buildTravelTimeGraph(roads,actual));
+    check(best.path==selectedPath&&changed.chosen==pathText(selectedPath)&&
+          changed.repriced<d.repriced,"future reference changes score only");
     actual.sensors[0].available=false;check(!allPositive(actual),"all-six availability");
+    actual.sensors[0].available=true;actual.sensors[0].speedMph=-1;
+    check(!allPositive(actual),"nonpositive forecast eligibility");
+    actual.sensors[0].speedMph=dp::NAN_VALUE;check(!allPositive(actual),"nonfinite forecast eligibility");
     cout<<"ROUTING_COMPARE_UNIT eligibility=true regret=true ties=true paired=true quantiles=true oracle=true\n";
 }
 static void full(const fs::path& dir) {
@@ -225,7 +235,7 @@ static void full(const fs::path& dir) {
         array<array<size_t,3>,7> bandCorrect{};
         array<PairStats,3> paired;
         const array<pair<size_t,size_t>,3> comparisons={{{0,1},{0,2},{1,2}}};
-        bool differenceExample=false;size_t firstRetained=0,lastRetained=0;
+        bool differenceExample=false;size_t firstRetained=0,lastRetained=0,lastScored=0;
         // Identify last complete case for the oracle in an independent eligibility pass.
         size_t lastCandidate=series.rows()-1-static_cast<size_t>(h);
         for(size_t row=split.validationEnd-1;row<=lastCandidate;++row) {
@@ -256,7 +266,7 @@ static void full(const fs::path& dir) {
             if(!targetOk) {++counts.target;continue;}
             for(size_t m=0;m<3;++m) counts.eligibleAvailable[m]+=available[m];
             if(!all_of(available.begin(),available.end(),[](bool v){return v;})) {++counts.model;continue;}
-            ++counts.retained;if(counts.retained==1) firstRetained=row;
+            ++counts.retained;if(counts.retained==1) firstRetained=row;lastScored=row;
             const bool checkOracle=row==firstRetained||row==lastRetained||row%997==0;
             auto refGraph=buildTravelTimeGraph(roads,actual);
             for(size_t s=0;s<6;++s) for(size_t m=0;m<3;++m) {
@@ -295,6 +305,24 @@ static void full(const fs::path& dir) {
             check(endpoint==30,"endpoint count");
         }
         check(counts.retained>0&&counts.candidates==counts.input+counts.target+counts.model+counts.retained,"cohort accounting");
+        // The last complete-input measured-target origin is expected to be
+        // forecastable by all models under this frozen experiment. If not,
+        // explicitly oracle-check the actual last scored row.
+        if(lastScored!=lastRetained&&lastScored%997!=0&&lastScored!=firstRetained) {
+            vector<HistoricalWindow> windows;
+            for(size_t s=0;s<6;++s) {
+                HistoricalWindow w;w.sensorId=series.sensors[s];
+                for(size_t k=lastScored-5;k<=lastScored;++k) w.observations.push_back({series.times[k],series.speeds[s][k]});
+                windows.push_back(move(w));
+            }
+            array<ForecastSnapshot,4> snapshots;
+            for(size_t m=0;m<3;++m) snapshots[m]=forecast(model,windows,lastScored,series.times[lastScored],h,methods[m]);
+            snapshots[3]=reference(series,lastScored,h);
+            for(const auto& f:snapshots) for(const auto& from:series.sensors) for(const auto& to:series.sensors) if(from!=to) {
+                auto best=planRouteFromSnapshot(f,roads,from,to);
+                oracle(f,roads,best,planAlternativeFromSnapshot(f,roads,best));++totalOracle;
+            }
+        }
         ostringstream c;c<<h*5<<','<<counts.candidates<<','<<counts.input<<','<<counts.target<<','<<counts.model<<','<<counts.retained;
         for(auto x:counts.allAvailable)c<<','<<x;
         for(auto x:counts.eligibleAvailable)c<<','<<x;
